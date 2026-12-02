@@ -446,27 +446,6 @@ function isFilteredElement(buf, start, end, depth, parentScanned) {
   return false;
 }
 
-// Counts a removal; with debug on, also records what was removed (field + eml template
-// names found in its bytes) so the log shows exactly which part of a response was cut.
-function noteRemoved(stats, label, buf, start, end) {
-  stats.removed++;
-  if (!CFG.debug) return;
-  const names = [];
-  const limit = Math.min(end, start + 65536);
-  let tok = '';
-  for (let i = start; i < limit && names.length < 4; i++) {
-    const b = buf[i];
-    const ok = (b >= 97 && b <= 122) || (b >= 48 && b <= 57) || b === 95 || b === 46 || b === 47;
-    if (ok) {
-      tok += String.fromCharCode(b);
-      continue;
-    }
-    if (tok.length > 4 && tok.slice(-4) === '.eml' && names.indexOf(tok) === -1) names.push(tok);
-    tok = '';
-  }
-  stats.details.push(label + ' len=' + (end - start) + (names.length ? ' [' + names.join(' ') + ']' : ''));
-}
-
 // Pre-encoded protobuf blobs for Background Playback & Picture-in-Picture (PiP)
 const BG_PLAY_FIELD = encodeLengthDelimited(
   makeTag(11, 2),
@@ -561,7 +540,7 @@ function filterPlayerResponse(buf, start, end, stats) {
   for (let i = 0; i < fields.length; i++) {
     const f = fields[i];
     if (PLAYER_AD_FIELDS.has(f.fn)) {
-      noteRemoved(stats, 'player.f' + f.fn, buf, f.valStart, f.valEnd);
+      stats.removed++;
       modified = true;
       continue;
     }
@@ -605,7 +584,7 @@ function filterFeedMessage(buf, start, end, currentFn, depth, stats, topSkip) {
 
     if (AD_RENDERER_FIELDS.has(f.fn)) {
       modified = true;
-      noteRemoved(stats, 'renderer.f' + f.fn + '@d' + depth, buf, f.valStart, f.valEnd);
+      stats.removed++;
       continue;
     }
 
@@ -614,7 +593,7 @@ function filterFeedMessage(buf, start, end, currentFn, depth, stats, topSkip) {
       if (isFilteredElement(buf, f.valStart, f.valEnd, 0)) {
         modified = true;
         droppedItemCount++;
-        noteRemoved(stats, 'sectionItem@d' + depth, buf, f.valStart, f.valEnd);
+        stats.removed++;
         continue;
       }
       keptItemCount++;
@@ -626,7 +605,7 @@ function filterFeedMessage(buf, start, end, currentFn, depth, stats, topSkip) {
       if (f.fn === 153515154) {
         if (isFilteredElement(buf, f.valStart, f.valEnd, 1)) {
           modified = true;
-          noteRemoved(stats, 'element@d' + depth + '<f' + currentFn, buf, f.valStart, f.valEnd);
+          stats.removed++;
           continue;
         }
         parts.push(buf.subarray(f.rawStart, f.rawEnd));
@@ -672,7 +651,7 @@ function filterPivotBar(buf, start, end, stats) {
       const dropUpload = CFG.hideUpload && bytesContainAscii(buf, f.valStart, f.valEnd, 'FEuploads');
       if (dropShorts || dropUpload) {
         modified = true;
-        noteRemoved(stats, 'pivotBar', buf, f.valStart, f.valEnd);
+        stats.removed++;
         continue;
       }
     }
@@ -770,7 +749,7 @@ function filterReelWatchSequence(buf, stats) {
         isFilteredElement(buf, f.valStart, f.valEnd, 0)
       ) {
         modified = true;
-        noteRemoved(stats, 'reelEntry', buf, f.valStart, f.valEnd);
+        stats.removed++;
         continue;
       }
     }
@@ -826,7 +805,7 @@ function filterGetWatch(buf, stats) {
       return;
     }
 
-    const stats = { removed: 0, enhanced: false, details: [] };
+    const stats = { removed: 0, enhanced: false };
     let out = null;
 
     if (/\/youtubei\/v1\/player(\?|$)/.test(url)) {
@@ -856,17 +835,9 @@ function filterGetWatch(buf, stats) {
         console.log(
           `[YouTube Enhance] ${url.split('?')[0].replace('https://youtubei.googleapis.com', '')}: removed=${stats.removed}, bgPlay=${stats.enhanced}, bytes=${body.length}->${out.length}`
         );
-        for (let i = 0; i < stats.details.length && i < 20; i++) {
-          console.log('[YouTube Enhance]   - ' + stats.details[i]);
-        }
       }
       $done({ body: out });
     } else {
-      if (CFG.debug) {
-        console.log(
-          `[YouTube Enhance] ${url.split('?')[0].replace('https://youtubei.googleapis.com', '')}: unmodified, bytes=${body.length}`
-        );
-      }
       $done({});
     }
   } catch (err) {
