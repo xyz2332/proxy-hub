@@ -1,26 +1,23 @@
 # Auto-generated from overrides/ios-apns-push-fix.stoverride by tools/build_egern.py
 # Do not edit manually; update the Stash override and re-run the generator.
 name: iOS Push Fix (APNs)
-description: 修复 iOS 开启代理后国外 App（Telegram、X、Discord、WhatsApp、Gmail 等）收不到推送或推送延迟的问题：跳过 APNs Fake-IP、使用系统 DNS 就近解析，并强制 APNs 域名与专用端口/网段直连
-real_ip_domains:
-- push.apple.com
-- '*.push.apple.com'
-- push-apple.com.akadns.net
-- '*.push-apple.com.akadns.net'
-- push.icloud.com
-- '*.push.icloud.com'
+description: 修复中国大陆 IP 下 iOS 国外 App（Telegram、X、Discord、WhatsApp、Gmail 等）收不到推送的问题：将 Apple APNs 域名、5223/2197 端口与专用网段强制走海外代理节点（需在客户端开启接管所有网络/APNs，且切勿对 push.apple.com 开启 MitM）
+compat_arguments:
+  policy: PROXY
+include_all_networks: true
+include_apns: true
 rules:
 - domain_suffix:
     match: push.apple.com
-    policy: DIRECT
+    policy: '{{{policy}}}'
 - domain_suffix:
     match: push-apple.com.akadns.net
-    policy: DIRECT
+    policy: '{{{policy}}}'
 - domain_suffix:
     match: push.icloud.com
-    policy: DIRECT
+    policy: '{{{policy}}}'
 - and:
-    policy: DIRECT
+    policy: '{{{policy}}}'
     match:
     - ip_cidr:
         match: 17.0.0.0/8
@@ -28,7 +25,7 @@ rules:
     - dest_port:
         match: '5223'
 - and:
-    policy: DIRECT
+    policy: '{{{policy}}}'
     match:
     - ip_cidr:
         match: 17.0.0.0/8
@@ -37,37 +34,37 @@ rules:
         match: '2197'
 - ip_cidr:
     match: 17.249.0.0/16
-    policy: DIRECT
+    policy: '{{{policy}}}'
     no_resolve: true
 - ip_cidr:
     match: 17.252.0.0/16
-    policy: DIRECT
+    policy: '{{{policy}}}'
     no_resolve: true
 - ip_cidr:
     match: 17.57.144.0/22
-    policy: DIRECT
+    policy: '{{{policy}}}'
     no_resolve: true
 - ip_cidr:
     match: 17.188.128.0/18
-    policy: DIRECT
+    policy: '{{{policy}}}'
     no_resolve: true
 - ip_cidr:
     match: 17.188.20.0/23
-    policy: DIRECT
+    policy: '{{{policy}}}'
     no_resolve: true
 - ip_cidr6:
     match: 2620:149:a44::/48
-    policy: DIRECT
+    policy: '{{{policy}}}'
     no_resolve: true
 - ip_cidr6:
     match: 2403:300:a42::/48
-    policy: DIRECT
+    policy: '{{{policy}}}'
     no_resolve: true
 - ip_cidr6:
     match: 2403:300:a51::/48
-    policy: DIRECT
+    policy: '{{{policy}}}'
     no_resolve: true
 - ip_cidr6:
     match: 2a01:b740:a42::/48
-    policy: DIRECT
+    policy: '{{{policy}}}'
     no_resolve: true
