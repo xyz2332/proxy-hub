@@ -13,16 +13,20 @@ function parseArguments() {
     cleanUI: true,
     debug: false,
   };
-  const toBool = (v) => {
+  // Only explicit true/false values override a default; anything else (e.g. an
+  // unsubstituted `${args.x}` placeholder) keeps the built-in default.
+  const toBool = (v, def) => {
     if (typeof v === 'boolean') return v;
     const s = String(v).trim().toLowerCase();
-    return s === 'true' || s === '1' || s === 'on';
+    if (s === 'true' || s === '1' || s === 'on' || s === 'yes') return true;
+    if (s === 'false' || s === '0' || s === 'off' || s === 'no') return false;
+    return def;
   };
   const applyObj = (obj) => {
     if (!obj || typeof obj !== 'object') return;
     Object.keys(obj).forEach((k) => {
       if (k in cfg && obj[k] !== '' && obj[k] !== undefined && obj[k] !== null) {
-        cfg[k] = toBool(obj[k]);
+        cfg[k] = toBool(obj[k], cfg[k]);
       }
     });
   };
@@ -35,7 +39,7 @@ function parseArguments() {
         if (idx === -1) return;
         const k = kv.slice(0, idx).trim();
         const v = kv.slice(idx + 1);
-        if (k in cfg) cfg[k] = toBool(v);
+        if (k in cfg) cfg[k] = toBool(v, cfg[k]);
       });
     }
   }

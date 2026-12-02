@@ -27,16 +27,20 @@ function parseArguments() {
     hideTabs: false,
     debug: false,
   };
-  const toBool = (v) => {
+  // Only explicit true/false values override a default; anything else (e.g. an
+  // unsubstituted `${args.x}` placeholder) keeps the built-in default.
+  const toBool = (v, def) => {
     if (typeof v === 'boolean') return v;
     const s = String(v).trim().toLowerCase();
-    return s === 'true' || s === '1' || s === 'on';
+    if (s === 'true' || s === '1' || s === 'on' || s === 'yes') return true;
+    if (s === 'false' || s === '0' || s === 'off' || s === 'no') return false;
+    return def;
   };
   const applyObj = (obj) => {
     if (!obj || typeof obj !== 'object') return;
     Object.keys(obj).forEach((k) => {
       if (k in cfg && obj[k] !== '' && obj[k] !== undefined && obj[k] !== null) {
-        cfg[k] = toBool(obj[k]);
+        cfg[k] = toBool(obj[k], cfg[k]);
       }
     });
   };
@@ -49,7 +53,7 @@ function parseArguments() {
         if (idx === -1) return;
         const k = kv.slice(0, idx).trim();
         const v = kv.slice(idx + 1);
-        if (k in cfg) cfg[k] = toBool(v);
+        if (k in cfg) cfg[k] = toBool(v, cfg[k]);
       });
     }
   }
@@ -294,7 +298,11 @@ function ungzipBytes(buf) {
 function inflateRaw(src) {
   let pos = 0, bitBuf = 0, bitCnt = 0;
   const need = (n) => {
-    while (bitCnt < n) { bitBuf |= (src[pos++] || 0) << bitCnt; bitCnt += 8; }
+    while (bitCnt < n) {
+      if (pos >= src.length) throw new Error('Unexpected end of deflate data');
+      bitBuf |= src[pos++] << bitCnt;
+      bitCnt += 8;
+    }
     const v = bitBuf & ((1 << n) - 1);
     bitBuf >>>= n; bitCnt -= n;
     return v;
@@ -346,8 +354,12 @@ function inflateRaw(src) {
     const btype = need(2);
     if (btype === 0) {
       bitBuf = 0; bitCnt = 0;
+      if (pos + 4 > src.length) throw new Error('Truncated stored block header');
       const len = src[pos] | (src[pos + 1] << 8);
+      const nlen = src[pos + 2] | (src[pos + 3] << 8);
+      if ((len ^ 0xffff) !== nlen) throw new Error('Invalid stored block length');
       pos += 4;
+      if (pos + len > src.length) throw new Error('Truncated stored block');
       for (let i = 0; i < len; i++) out.push(src[pos++]);
     } else if (btype === 1 || btype === 2) {
       let litTree = fixedLit, distTree = fixedDist;
@@ -377,9 +389,12 @@ function inflateRaw(src) {
         else if (sym === 256) { break; }
         else {
           const li = sym - 257;
+          if (li >= lenBase.length) throw new Error('Invalid length symbol');
           const length = lenBase[li] + need(lenExtra[li]);
           const di = decode(distTree);
+          if (di >= distBase.length) throw new Error('Invalid distance symbol');
           const dist = distBase[di] + need(distExtra[di]);
+          if (dist > out.length) throw new Error('Invalid distance');
           for (let i = 0; i < length; i++) out.push(out[out.length - dist]);
         }
       }
@@ -396,7 +411,14 @@ function unpackGrpc(raw) {
   const n = ((raw[1] << 24) | (raw[2] << 16) | (raw[3] << 8) | raw[4]) >>> 0;
   if (5 + n > raw.length) return null;
   let msg = raw.slice(5, 5 + n);
-  if (flag === 1) msg = ungzipBytes(msg);
+  if (flag === 1) {
+    try {
+      msg = ungzipBytes(msg);
+    } catch (e) {
+      log('gRPC gunzip failed: ' + e.message);
+      return null;
+    }
+  }
   return { flag, msg };
 }
 
@@ -545,17 +567,57 @@ function writeJsonStore(key, obj) {
   } catch (e) {}
 }
 
+// Request-stage metadata is kept as a short-lived queue per endpoint so that concurrent
+// requests (preload, story auto-play, multiple danmaku segments) do not overwrite each other.
+// Entries are paired with their response by the per-request `x-bili-trace-id` header; without
+// it, an entry is only used when it is the single pending one (ambiguous cases are skipped).
+const REQ_META_MAX_AGE_MS = 15000;
+const REQ_META_MAX = 16;
+
+function reqMetaKey() {
+  return getReqHeader('x-bili-trace-id');
+}
+
+function freshReqMetaList(store, endpoint, now) {
+  const list = Array.isArray(store[endpoint]) ? store[endpoint] : [];
+  return list.filter((e) => e && now - (e.ts || 0) < REQ_META_MAX_AGE_MS);
+}
+
 function saveReqMeta(endpoint, meta) {
   const store = readJsonStore(SB_REQ_META_KEY);
-  store[endpoint] = Object.assign({}, meta, { ts: Date.now() });
+  const now = Date.now();
+  const list = freshReqMetaList(store, endpoint, now);
+  list.push(Object.assign({}, meta, { key: reqMetaKey(), ts: now }));
+  store[endpoint] = list.slice(-REQ_META_MAX);
   writeJsonStore(SB_REQ_META_KEY, store);
 }
 
-function loadReqMeta(endpoint, maxAgeMs) {
+/**
+ * Take the request metadata matching the current response.
+ * Returns the entry, `null` when nothing is pending, or `false` when pending entries exist
+ * but none can be matched unambiguously (callers must then skip injection).
+ */
+function takeReqMeta(endpoint) {
   const store = readJsonStore(SB_REQ_META_KEY);
-  const entry = store[endpoint];
-  if (entry && Date.now() - (entry.ts || 0) < maxAgeMs) return entry;
-  return null;
+  const list = freshReqMetaList(store, endpoint, Date.now());
+  if (list.length === 0) {
+    if (store[endpoint] !== undefined) {
+      delete store[endpoint];
+      writeJsonStore(SB_REQ_META_KEY, store);
+    }
+    return null;
+  }
+  const key = reqMetaKey();
+  let idx = key ? list.findIndex((e) => e.key === key) : -1;
+  if (idx === -1) {
+    const keyed = Boolean(key) && list.some((e) => e.key);
+    if (keyed || list.length !== 1) return false;
+    idx = 0;
+  }
+  const entry = list.splice(idx, 1)[0];
+  store[endpoint] = list;
+  writeJsonStore(SB_REQ_META_KEY, store);
+  return entry;
 }
 
 function saveLastVideo(aid, cid, duration) {
@@ -889,10 +951,15 @@ function handleViewProgress(raw) {
   const g = unpackGrpc(raw);
   if (!g) return finishGrpc(null);
 
-  const meta =
-    parseViewProgressReq($request && $request.body) ||
-    loadReqMeta('ViewProgress', 30000) ||
-    loadLastVideo(60000);
+  let meta = parseViewProgressReq($request && $request.body);
+  if (!meta) {
+    const pending = takeReqMeta('ViewProgress');
+    if (pending === false) {
+      log('ViewProgress: ambiguous request metadata, skip');
+      return finishGrpc(null);
+    }
+    meta = pending || loadLastVideo(60000);
+  }
   if (!meta || !meta.aid) return finishGrpc(null);
   const { aid, cid } = meta;
 
@@ -1010,10 +1077,11 @@ function handleDmSegMobile(raw) {
   const g = unpackGrpc(raw);
   if (!g) return finishGrpc(null);
 
-  const meta =
-    parseDmSegMobileReq($request && $request.body) ||
-    loadReqMeta('DmSegMobile', 30000);
-  if (!meta) return finishGrpc(null);
+  const meta = parseDmSegMobileReq($request && $request.body) || takeReqMeta('DmSegMobile');
+  if (!meta) {
+    if (meta === false) log('DmSegMobile: ambiguous request metadata, skip');
+    return finishGrpc(null);
+  }
   const { aid, cid, type, segIdx, duration } = meta;
 
   if (type !== 1 || !aid) return finishGrpc(null);

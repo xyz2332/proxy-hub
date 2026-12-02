@@ -25,6 +25,7 @@ rules:
   - AND,((DOMAIN-SUFFIX,music.y.qq.com),(DST-PORT,443),(NETWORK,UDP)),REJECT
   - AND,((DOMAIN-SUFFIX,tmead.y.qq.com),(DST-PORT,443),(NETWORK,UDP)),REJECT
   - AND,((DOMAIN-SUFFIX,c6.y.qq.com),(DST-PORT,443),(NETWORK,UDP)),REJECT
+  - AND,((DOMAIN-SUFFIX,c.y.qq.com),(DST-PORT,443),(NETWORK,UDP)),REJECT
   # 拦截 TME / 优量汇 (GDT) 纯广告配置、素材 CDN 与上报域名
   - DOMAIN,ad.tencentmusic.com,REJECT
   - DOMAIN,adstats.tencentmusic.com,REJECT
@@ -57,7 +58,7 @@ http:
     - ^https?://(music|tmead)\.y\.qq\.com/madownload/ - reject-200
 
   script:
-    - match: ^https?://((music|tmead)\.y\.qq\.com/maproxy/(getInfo|getPbCompressAd)|c6?\.y\.qq\.com/(tips/fcgi-bin/fcg_get_advert\.fcg|musichall/fcgi-bin/3g_get_mymusic_topbanner\.fcg))
+    - match: ^https?://((music|tmead)\.y\.qq\.com/maproxy/(getInfo|getPbCompressAd)|c6?\.y\.qq\.com/(tips/fcgi-bin/fcg_get_advert\.fcg|musichall/fcgi-bin/3g_get_mymusic_topbanner\.fcg))(\?|$)
       name: qqmusic-adblock
       type: response
       require-body: true

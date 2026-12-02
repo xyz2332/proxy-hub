@@ -53,20 +53,44 @@ export default async function (ctx) {
       return false;
     },
   };
+  let __doneRef = null;
   const __httpCall = (method, opts, cb) => {
-    const url = typeof opts === 'string' ? opts : opts.url;
-    const headers = (typeof opts === 'object' && opts.headers) || {};
-    const body = typeof opts === 'object' ? opts.body : undefined;
+    const o = opts && typeof opts === 'object' ? opts : {};
+    const url = typeof opts === 'string' ? opts : o.url;
+    const headers = o.headers || {};
+    const body = o.body;
+    // Stash/Surge $httpClient timeout is in seconds; Egern ctx.http expects milliseconds.
+    const timeoutSec = Number(o.timeout) > 0 ? Number(o.timeout) : 0;
     const reqOpts = body !== undefined && method !== 'get' ? { headers, body } : { headers };
+    if (timeoutSec) reqOpts.timeout = Math.round(timeoutSec * 1000);
+    let called = false;
+    let timer = null;
+    const finish = (err, resp, data) => {
+      if (called) return;
+      called = true;
+      if (timer) clearTimeout(timer);
+      try {
+        cb(err, resp, data);
+      } catch (e) {
+        console.log('[egern-wrapper] $httpClient callback error: ' + (e && e.message ? e.message : e));
+        if (__doneRef) __doneRef({});
+      }
+    };
+    if (timeoutSec && typeof setTimeout === 'function') {
+      timer = setTimeout(() => finish(new Error('timeout'), null, null), timeoutSec * 1000 + 500);
+    }
     const run = async () => {
       const fn = ctx.http && typeof ctx.http[method] === 'function' ? ctx.http[method].bind(ctx.http) : null;
       const resp = fn
         ? await fn(url, reqOpts)
         : await fetch(url, Object.assign({ method: method.toUpperCase() }, reqOpts));
       const text = typeof resp.text === 'function' ? await resp.text() : '';
-      cb(null, { status: resp.status, headers: __toObj(resp.headers) }, text);
+      return [resp, text];
     };
-    run().catch((err) => cb(err, null, null));
+    run().then(
+      ([resp, text]) => finish(null, { status: resp.status, headers: __toObj(resp.headers) }, text),
+      (err) => finish(err, null, null)
+    );
   };
   const __cleanHeaders = (h) => {
     const out = {};
@@ -86,6 +110,7 @@ export default async function (ctx) {
       __settled = true;
       __resolve(res || {});
     };
+    __doneRef = $done;
     try {
 /**
  * Baidu Netdisk iOS App AdBlock & UI Cleanup (Stash response script)
@@ -102,16 +127,20 @@ function parseArguments() {
     cleanUI: true,
     debug: false,
   };
-  const toBool = (v) => {
+  // Only explicit true/false values override a default; anything else (e.g. an
+  // unsubstituted `${args.x}` placeholder) keeps the built-in default.
+  const toBool = (v, def) => {
     if (typeof v === 'boolean') return v;
     const s = String(v).trim().toLowerCase();
-    return s === 'true' || s === '1' || s === 'on';
+    if (s === 'true' || s === '1' || s === 'on' || s === 'yes') return true;
+    if (s === 'false' || s === '0' || s === 'off' || s === 'no') return false;
+    return def;
   };
   const applyObj = (obj) => {
     if (!obj || typeof obj !== 'object') return;
     Object.keys(obj).forEach((k) => {
       if (k in cfg && obj[k] !== '' && obj[k] !== undefined && obj[k] !== null) {
-        cfg[k] = toBool(obj[k]);
+        cfg[k] = toBool(obj[k], cfg[k]);
       }
     });
   };
@@ -124,7 +153,7 @@ function parseArguments() {
         if (idx === -1) return;
         const k = kv.slice(0, idx).trim();
         const v = kv.slice(idx + 1);
-        if (k in cfg) cfg[k] = toBool(v);
+        if (k in cfg) cfg[k] = toBool(v, cfg[k]);
       });
     }
   }

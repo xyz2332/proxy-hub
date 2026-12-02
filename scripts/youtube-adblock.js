@@ -22,16 +22,20 @@ function parseArguments() {
     hideUpload: false,
     debug: false,
   };
-  const toBool = (v) => {
+  // Only explicit true/false values override a default; anything else (e.g. an
+  // unsubstituted `${args.x}` placeholder) keeps the built-in default.
+  const toBool = (v, def) => {
     if (typeof v === 'boolean') return v;
     const s = String(v).trim().toLowerCase();
-    return s === 'true' || s === '1' || s === 'on';
+    if (s === 'true' || s === '1' || s === 'on' || s === 'yes') return true;
+    if (s === 'false' || s === '0' || s === 'off' || s === 'no') return false;
+    return def;
   };
   const applyObj = (obj) => {
     if (!obj || typeof obj !== 'object') return;
     Object.keys(obj).forEach((k) => {
       if (k in cfg && obj[k] !== '' && obj[k] !== undefined && obj[k] !== null) {
-        cfg[k] = toBool(obj[k]);
+        cfg[k] = toBool(obj[k], cfg[k]);
       }
     });
   };
@@ -46,7 +50,7 @@ function parseArguments() {
         const k = pairs[i].slice(0, idx).trim();
         const v = pairs[i].slice(idx + 1);
         if (k in cfg) {
-          cfg[k] = toBool(v);
+          cfg[k] = toBool(v, cfg[k]);
         }
       }
     }
@@ -115,15 +119,17 @@ const PLAYER_AD_FIELDS = new Set([
   69, // adBreakHeartbeatParams
 ]);
 
+// Reads a protobuf varint (up to 10 bytes). Values above 2^53 (e.g. negative int32/int64,
+// which are always 10 bytes) lose precision but still advance `pos` correctly; only
+// truncated or over-long (>10 byte) varints are reported as -1.
 function readVarint(buf, pos, end) {
   let res = 0;
   let shift = 0;
-  while (pos < end) {
+  for (let i = 0; i < 10 && pos < end; i++) {
     const b = buf[pos++];
     res += (b & 0x7f) * Math.pow(2, shift);
     if ((b & 0x80) === 0) return [res, pos];
     shift += 7;
-    if (shift > 53) return [-1, pos];
   }
   return [-1, pos];
 }
@@ -245,11 +251,18 @@ function readAsciiString(buf, start, end) {
   return s;
 }
 
+// Each pattern must match whole `_`/`.`/`/`-separated tokens, so e.g. `ads_` no longer
+// matches `uploads_` / `downloads_` / `threads_`, and `_ad_` no longer matches `_add_`.
+const AD_EML_REGEXES = AD_EML_PATTERNS.map((p) => {
+  const core = p.replace(/^_+|_+$/g, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp('(^|[^a-z0-9])' + core + '(?=[^a-z0-9]|$)');
+});
+
 function isAdEmlString(str) {
   if (!str) return false;
   const lower = str.toLowerCase();
-  for (let i = 0; i < AD_EML_PATTERNS.length; i++) {
-    if (lower.indexOf(AD_EML_PATTERNS[i]) !== -1) return true;
+  for (let i = 0; i < AD_EML_REGEXES.length; i++) {
+    if (AD_EML_REGEXES[i].test(lower)) return true;
   }
   return false;
 }
