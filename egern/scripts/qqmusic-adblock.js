@@ -103,6 +103,9 @@ export default async function (ctx) {
     get: (opts, cb) => __httpCall('get', opts, cb),
     post: (opts, cb) => __httpCall('post', opts, cb),
   };
+  // Egern-native async compression: gzip/gunzip/deflate/inflate/brotli/unbrotli(Uint8Array)
+  // -> Promise<Uint8Array | null>. Stash has no equivalent; scripts feature-detect it.
+  const $compress = ctx.compress || undefined;
   const __result = await new Promise((__resolve) => {
     let __settled = false;
     const $done = (res) => {
