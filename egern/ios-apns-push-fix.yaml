@@ -1,0 +1,73 @@
+# Auto-generated from overrides/ios-apns-push-fix.stoverride by tools/build_egern.py
+# Do not edit manually; update the Stash override and re-run the generator.
+name: iOS Push Fix (APNs)
+description: 修复 iOS 开启代理后国外 App（Telegram、X、Discord、WhatsApp、Gmail 等）收不到推送或推送延迟的问题：跳过 APNs Fake-IP、使用系统 DNS 就近解析，并强制 APNs 域名与专用端口/网段直连
+real_ip_domains:
+- push.apple.com
+- '*.push.apple.com'
+- push-apple.com.akadns.net
+- '*.push-apple.com.akadns.net'
+- push.icloud.com
+- '*.push.icloud.com'
+rules:
+- domain_suffix:
+    match: push.apple.com
+    policy: DIRECT
+- domain_suffix:
+    match: push-apple.com.akadns.net
+    policy: DIRECT
+- domain_suffix:
+    match: push.icloud.com
+    policy: DIRECT
+- and:
+    policy: DIRECT
+    match:
+    - ip_cidr:
+        match: 17.0.0.0/8
+        no_resolve: true
+    - dest_port:
+        match: '5223'
+- and:
+    policy: DIRECT
+    match:
+    - ip_cidr:
+        match: 17.0.0.0/8
+        no_resolve: true
+    - dest_port:
+        match: '2197'
+- ip_cidr:
+    match: 17.249.0.0/16
+    policy: DIRECT
+    no_resolve: true
+- ip_cidr:
+    match: 17.252.0.0/16
+    policy: DIRECT
+    no_resolve: true
+- ip_cidr:
+    match: 17.57.144.0/22
+    policy: DIRECT
+    no_resolve: true
+- ip_cidr:
+    match: 17.188.128.0/18
+    policy: DIRECT
+    no_resolve: true
+- ip_cidr:
+    match: 17.188.20.0/23
+    policy: DIRECT
+    no_resolve: true
+- ip_cidr6:
+    match: 2620:149:a44::/48
+    policy: DIRECT
+    no_resolve: true
+- ip_cidr6:
+    match: 2403:300:a42::/48
+    policy: DIRECT
+    no_resolve: true
+- ip_cidr6:
+    match: 2403:300:a51::/48
+    policy: DIRECT
+    no_resolve: true
+- ip_cidr6:
+    match: 2a01:b740:a42::/48
+    policy: DIRECT
+    no_resolve: true
