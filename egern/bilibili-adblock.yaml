@@ -1,0 +1,47 @@
+# Auto-generated from overrides/bilibili-adblock.stoverride by tools/build_egern.py
+# Do not edit manually; update the Stash override and re-run the generator.
+name: Bilibili AdBlock (iOS App)
+description: 去除哔哩哔哩 iOS App 开屏、首页/竖屏/动态/搜索信息流广告、视频详情页广告，并支持通过空降助手跳过/标注视频内恰饭广告
+compat_arguments:
+  splash: 'true'
+  feed: 'true'
+  view: 'true'
+  sponsorBlock: 'true'
+  hideTabs: 'false'
+  debug: 'false'
+rules:
+- and:
+    policy: REJECT
+    match:
+    - domain_suffix:
+        match: bilibili.com
+    - protocol:
+        match: udp
+- and:
+    policy: REJECT
+    match:
+    - domain_suffix:
+        match: biliapi.net
+    - protocol:
+        match: udp
+mitm:
+  hostnames:
+  - app.bilibili.com
+  - grpc.biliapi.net
+scriptings:
+- http_response:
+    name: bilibili-adblock
+    match: ^https://(app\.bilibili\.com/x/(v2/splash/(list|show)|v2/feed/index(/story)?|resource/show/tab/v2)\?|(grpc\.biliapi\.net|app\.bilibili\.com)/bilibili\.(app\.viewunite\.v1\.View/(View|RelatesFeed|ViewProgress|PlayPause|ViewEndPage)|app\.playerunite\.v1\.Player/PlayViewUnite|community\.service\.dm\.v1\.DM/DmSegMobile|app\.dynamic\.v2\.Dynamic/DynAll|polymer\.app\.search\.v1\.Search/SearchAll)$)
+    script_url: https://raw.githubusercontent.com/xyz2332/proxy-hub/main/scripts/bilibili-adblock.js
+    body_required: true
+    binary_body: true
+    max_size: 5242880
+    timeout: 10
+    update_interval: 86400
+    arguments:
+      splash: '{{{splash}}}'
+      feed: '{{{feed}}}'
+      view: '{{{view}}}'
+      sponsorBlock: '{{{sponsorBlock}}}'
+      hideTabs: '{{{hideTabs}}}'
+      debug: '{{{debug}}}'

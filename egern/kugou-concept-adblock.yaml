@@ -1,0 +1,148 @@
+# Auto-generated from overrides/kugou-concept-adblock.stoverride by tools/build_egern.py
+# Do not edit manually; update the Stash override and re-run the generator.
+name: Kugou Concept AdBlock (iOS App)
+description: 去除酷狗音乐概念版 iOS App 开屏、弹窗、首页/乐库横幅、播放页挂件与搜索推广广告，并拦截 TME / 优量汇 / 穿山甲广告域名与上报
+compat_arguments:
+  splash: 'true'
+  popup: 'true'
+  banner: 'true'
+  widget: 'true'
+  searchAd: 'true'
+  debug: 'false'
+rules:
+- and:
+    policy: REJECT
+    match:
+    - domain:
+        match: gateway.kugou.com
+    - dest_port:
+        match: '443'
+    - protocol:
+        match: udp
+- and:
+    policy: REJECT
+    match:
+    - domain:
+        match: adservice.kugou.com
+    - dest_port:
+        match: '443'
+    - protocol:
+        match: udp
+- and:
+    policy: REJECT
+    match:
+    - domain:
+        match: mobilelog.kugou.com
+    - dest_port:
+        match: '443'
+    - protocol:
+        match: udp
+- and:
+    policy: REJECT
+    match:
+    - domain:
+        match: tmead.y.qq.com
+    - dest_port:
+        match: '443'
+    - protocol:
+        match: udp
+- domain:
+    match: ad.tencentmusic.com
+    policy: REJECT
+- domain:
+    match: mc.tencentmusic.com
+    policy: REJECT
+- domain:
+    match: adstats.tencentmusic.com
+    policy: REJECT
+- domain:
+    match: adcdn.tencentmusic.com
+    policy: REJECT
+- domain:
+    match: adcdn6.tencentmusic.com
+    policy: REJECT
+- domain:
+    match: adexpo.tencentmusic.com
+    policy: REJECT
+- domain:
+    match: adclick.tencentmusic.com
+    policy: REJECT
+- domain:
+    match: tmeadcomm.y.qq.com
+    policy: REJECT
+- domain:
+    match: tmeadbak.y.qq.com
+    policy: REJECT
+- domain:
+    match: xs.gdt.qq.com
+    policy: REJECT
+- domain:
+    match: xsweb.gdt.qq.com
+    policy: REJECT
+- domain:
+    match: mi.gdt.qq.com
+    policy: REJECT
+- domain:
+    match: c2.gdt.qq.com
+    policy: REJECT
+- domain:
+    match: v.gdt.qq.com
+    policy: REJECT
+- domain:
+    match: rpt.gdt.qq.com
+    policy: REJECT
+- domain:
+    match: adsmind.gdtimg.com
+    policy: REJECT
+- domain:
+    match: pgdt.gtimg.cn
+    policy: REJECT
+- domain:
+    match: tangram.e.qq.com
+    policy: REJECT
+- domain:
+    match: sdkreport.e.qq.com
+    policy: REJECT
+- domain:
+    match: api-access.pangolin-sdk-toutiao.com
+    policy: REJECT
+- domain:
+    match: api-access.pangolin-sdk-toutiao1.com
+    policy: REJECT
+- domain:
+    match: sf3-fe-tos.pglstatp-toutiao.com
+    policy: REJECT
+- domain:
+    match: dig.bdurl.net
+    policy: REJECT
+mitm:
+  hostnames:
+  - gateway.kugou.com
+  - adservice.kugou.com
+  - mobilelog.kugou.com
+  - tmead.y.qq.com
+url_rewrites:
+- match: ^https?://gateway\.kugou\.com/ads\.gateway/v3/stat_expose
+  location: http://reject-200/
+- match: ^https?://gateway\.kugou\.com/v1/exposureupload
+  location: http://reject-200/
+- match: ^https?://mobilelog\.kugou\.com/adtrackconfig\.json
+  location: http://reject-200/
+- match: ^https?://tmead\.y\.qq\.com/mareport
+  location: http://reject-200/
+scriptings:
+- http_response:
+    name: kugou-concept-adblock
+    match: ^https?://(gateway\.kugou\.com/(ads\.(service|gateway)/v2/lite_v_(splash|popup|youth_home_banner|youth_my_page_popup|youth_player_popup|vip_center|search_no_focus)|youth/v1/(yueku/tab|account/get_vip_tips))|adservice\.kugou\.com/v2/lite_v_(youth_player_widget|youth_task_center))(\?|$)
+    script_url: https://raw.githubusercontent.com/xyz2332/proxy-hub/main/scripts/kugou-concept-adblock.js
+    body_required: true
+    max_size: 5242880
+    timeout: 10
+    update_interval: 86400
+    arguments:
+      splash: '{{{splash}}}'
+      popup: '{{{popup}}}'
+      banner: '{{{banner}}}'
+      widget: '{{{widget}}}'
+      searchAd: '{{{searchAd}}}'
+      debug: '{{{debug}}}'

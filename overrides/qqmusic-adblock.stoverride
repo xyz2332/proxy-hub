@@ -68,5 +68,5 @@ http:
 
 script-providers:
   qqmusic-adblock:
-    url: https://raw.githubusercontent.com/xyz2332/stash-hub/main/scripts/qqmusic-adblock.js
+    url: https://raw.githubusercontent.com/xyz2332/proxy-hub/main/scripts/qqmusic-adblock.js
     interval: 86400

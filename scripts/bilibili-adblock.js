@@ -27,14 +27,27 @@ function parseArguments() {
     hideTabs: false,
     debug: false,
   };
-  if (typeof $argument !== 'string' || !$argument) return cfg;
-  $argument.split('&').forEach((kv) => {
-    const idx = kv.indexOf('=');
-    if (idx === -1) return;
-    const k = kv.slice(0, idx).trim();
-    const v = kv.slice(idx + 1).trim().toLowerCase();
-    if (k in cfg) cfg[k] = v === 'true' || v === '1' || v === 'on';
-  });
+  if (typeof $argument === 'undefined' || !$argument) return cfg;
+  const toBool = (v) => {
+    if (typeof v === 'boolean') return v;
+    const s = String(v).trim().toLowerCase();
+    return s === 'true' || s === '1' || s === 'on';
+  };
+  if (typeof $argument === 'object') {
+    Object.keys($argument).forEach((k) => {
+      if (k in cfg) cfg[k] = toBool($argument[k]);
+    });
+    return cfg;
+  }
+  if (typeof $argument === 'string') {
+    $argument.split('&').forEach((kv) => {
+      const idx = kv.indexOf('=');
+      if (idx === -1) return;
+      const k = kv.slice(0, idx).trim();
+      const v = kv.slice(idx + 1);
+      if (k in cfg) cfg[k] = toBool(v);
+    });
+  }
   return cfg;
 }
 

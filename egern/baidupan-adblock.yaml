@@ -1,0 +1,147 @@
+# Auto-generated from overrides/baidupan-adblock.stoverride by tools/build_egern.py
+# Do not edit manually; update the Stash override and re-run the generator.
+name: Baidu Netdisk AdBlock (iOS App)
+description: 去除百度网盘 iOS App 开屏、弹窗、激励视频与相册推广广告，拦截第三方广告 SDK，并精简游戏中心、金币气泡、小说/短剧与营销推荐
+compat_arguments:
+  adBlock: 'true'
+  cleanUI: 'true'
+  debug: 'false'
+rules:
+- and:
+    policy: REJECT
+    match:
+    - domain_suffix:
+        match: pan.baidu.com
+    - dest_port:
+        match: '443'
+    - protocol:
+        match: udp
+- domain:
+    match: mobads.baidu.com
+    policy: REJECT
+- domain:
+    match: mobads-pre-config.cdn.bcebos.com
+    policy: REJECT
+- domain:
+    match: afd.baidu.com
+    policy: REJECT
+- domain:
+    match: afdconf.baidu.com
+    policy: REJECT
+- domain:
+    match: cpro.baidu.com
+    policy: REJECT
+- domain:
+    match: pos.baidu.com
+    policy: REJECT
+- domain:
+    match: wn.pos.baidu.com
+    policy: REJECT
+- domain:
+    match: h2tcbox.baidu.com
+    policy: REJECT
+- domain_suffix:
+    match: pangolin-sdk-toutiao.com
+    policy: REJECT
+- domain_suffix:
+    match: pangolin-sdk-toutiao1.com
+    policy: REJECT
+- domain_suffix:
+    match: pangolin-sdk-toutiao-b.com
+    policy: REJECT
+- domain_suffix:
+    match: pangolin-sdk-toutiao-b1.com
+    policy: REJECT
+- domain_suffix:
+    match: pglstatp-toutiao.com
+    policy: REJECT
+- domain:
+    match: v2mi.gdt.qq.com
+    policy: REJECT
+- domain:
+    match: mi.gdt.qq.com
+    policy: REJECT
+- domain:
+    match: v.gdt.qq.com
+    policy: REJECT
+- domain:
+    match: sdk.e.qq.com
+    policy: REJECT
+- domain:
+    match: sdkquic.e.qq.com
+    policy: REJECT
+- domain:
+    match: pgdt.ugdtimg.com
+    policy: REJECT
+- domain:
+    match: pgdt.gtimg.cn
+    policy: REJECT
+- domain_suffix:
+    match: adkwai.com
+    policy: REJECT
+- domain_suffix:
+    match: advlion.com
+    policy: REJECT
+- domain_suffix:
+    match: vlion.cn
+    policy: REJECT
+- domain_suffix:
+    match: yunxish.com
+    policy: REJECT
+- domain_suffix:
+    match: mentamob.com
+    policy: REJECT
+- domain_suffix:
+    match: 1rtb.net
+    policy: REJECT
+- domain_suffix:
+    match: 1rtb.com
+    policy: REJECT
+- domain_suffix:
+    match: beizi.biz
+    policy: REJECT
+- domain_suffix:
+    match: leadmoad.com
+    policy: REJECT
+- domain_suffix:
+    match: adwangmai.com
+    policy: REJECT
+- domain_suffix:
+    match: 66mobi.com
+    policy: REJECT
+- domain_suffix:
+    match: funlinkads.com
+    policy: REJECT
+- domain_suffix:
+    match: massx.com
+    policy: REJECT
+- domain_suffix:
+    match: zhangyuyidong.cn
+    policy: REJECT
+- domain_suffix:
+    match: adintl.cn
+    policy: REJECT
+- domain_suffix:
+    match: ubixioe.com
+    policy: REJECT
+mitm:
+  hostnames:
+  - pan.baidu.com
+url_rewrites:
+- match: ^https?://pan\.baidu\.com/buy/ad/analytics
+  location: http://reject-200/
+- match: ^https?://pan\.baidu\.com/rest/2\.0/membership/advertise/dsp
+  location: http://reject-200/
+scriptings:
+- http_response:
+    name: baidupan-adblock
+    match: ^https?://pan\.baidu\.com/(act/api/activityentry|rest/2\.0/pcs/adv|api/getconfig|api/getsyscfg|api/notice/list|api/taskscore/tasklist|buy/ad/(conf|get)|coins/center/notice|feed/kingkongdistrict|act/v2/(gamecenter/(recommend|gametaskinfo|historyplay)|lifeguide/home|ipcultivate/noticelist)|recommend/(searchbox/bottom|shortseries/list|yunyiduo/personal)|aisearch/kukuai/inspirationcards|rest/2\.0/xpan/smartprogram|rest/2\.0/membership/(product\?.*method=abconfig|user\?.*method=guide))(\?|$|&)
+    script_url: https://raw.githubusercontent.com/xyz2332/proxy-hub/main/scripts/baidupan-adblock.js
+    body_required: true
+    max_size: 5242880
+    timeout: 10
+    update_interval: 86400
+    arguments:
+      adBlock: '{{{adBlock}}}'
+      cleanUI: '{{{cleanUI}}}'
+      debug: '{{{debug}}}'
