@@ -46,6 +46,14 @@ http:
     - "grpc.biliapi.net"
 
   script:
+    - match: ^https://(grpc\.biliapi\.net|app\.bilibili\.com)/bilibili\.(app\.viewunite\.v1\.View/ViewProgress|community\.service\.dm\.v1\.DM/DmSegMobile)$
+      name: bilibili-adblock
+      type: request
+      require-body: true
+      binary-mode: true
+      max-size: 524288
+      timeout: 5
+      argument: "splash=${args.splash}&feed=${args.feed}&view=${args.view}&sponsorBlock=${args.sponsorBlock}&hideTabs=${args.hideTabs}&debug=${args.debug}"
     - match: ^https://(app\.bilibili\.com/x/(v2/splash/(list|show)|v2/feed/index(/story)?|resource/show/tab/v2)\?|(grpc\.biliapi\.net|app\.bilibili\.com)/bilibili\.(app\.viewunite\.v1\.View/(View|RelatesFeed|ViewProgress|PlayPause|ViewEndPage)|app\.playerunite\.v1\.Player/PlayViewUnite|community\.service\.dm\.v1\.DM/DmSegMobile|app\.dynamic\.v2\.Dynamic/DynAll|polymer\.app\.search\.v1\.Search/SearchAll)$)
       name: bilibili-adblock
       type: response

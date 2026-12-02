@@ -2,18 +2,6 @@
 # Do not edit manually; update the Stash override and re-run the generator.
 name: YouTube AdBlock & Enhance (iOS App)
 description: 去除 YouTube 广告，解锁后台播放与画中画，支持隐藏 Shorts 和上传按钮
-compat_arguments:
-  bgPlay: 'true'
-  hideShorts: 'false'
-  hideUpload: 'false'
-  debug: 'false'
-compat_arguments_desc: 'bgPlay (后台播放与画中画): 切出 App 或锁屏时继续播放并开启画中画
-
-  hideShorts (隐藏 Shorts): 隐藏底部 Shorts 标签与推荐架
-
-  hideUpload (隐藏上传按钮): 隐藏底部中间的上传（+）按钮
-
-  debug (调试日志): 输出拦截与修改日志'
 env_schema:
   bgPlay:
     name: 后台播放与画中画
@@ -95,14 +83,9 @@ scriptings:
 - http_response:
     name: youtube-adblock
     match: ^https://youtubei\.googleapis\.com/youtubei/v1/(browse|next|player(\?|$)|search|get_watch|guide|reel/reel_item_watch|reel/reel_watch_sequence)
-    script_url: https://raw.githubusercontent.com/xyz2332/proxy-hub/main/scripts/youtube-adblock.js
+    script_url: https://raw.githubusercontent.com/xyz2332/proxy-hub/main/egern/scripts/youtube-adblock.js
     body_required: true
     binary_body: true
     max_size: 5242880
     timeout: 10
     update_interval: 86400
-    env:
-      bgPlay: '{{{bgPlay}}}'
-      hideShorts: '{{{hideShorts}}}'
-      hideUpload: '{{{hideUpload}}}'
-      debug: '{{{debug}}}'

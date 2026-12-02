@@ -2,24 +2,6 @@
 # Do not edit manually; update the Stash override and re-run the generator.
 name: Kugou Concept AdBlock (iOS App)
 description: 去除酷狗概念版开屏、弹窗、横幅、挂件与搜索推广广告
-compat_arguments:
-  splash: 'true'
-  popup: 'true'
-  banner: 'true'
-  widget: 'true'
-  searchAd: 'true'
-  debug: 'false'
-compat_arguments_desc: 'splash (去除开屏广告): 清空开屏广告并跳过等待时间
-
-  popup (去除弹窗广告): 清空首页、我的与播放页弹窗广告
-
-  banner (去除首页与乐库横幅): 清空首页横幅与乐库轮播推广
-
-  widget (去除挂件与活动推广): 清空播放页挂件、VIP 与任务中心推广
-
-  searchAd (去除搜索推广词): 清空搜索框默认推广词
-
-  debug (调试日志): 输出拦截与修改日志'
 env_schema:
   splash:
     name: 去除开屏广告
@@ -188,15 +170,8 @@ scriptings:
 - http_response:
     name: kugou-concept-adblock
     match: ^https?://(gateway\.kugou\.com/(ads\.(service|gateway)/v2/lite_v_(splash|popup|youth_home_banner|youth_my_page_popup|youth_player_popup|vip_center|search_no_focus)|youth/v1/(yueku/tab|account/get_vip_tips))|adservice\.kugou\.com/v2/lite_v_(youth_player_widget|youth_task_center))(\?|$)
-    script_url: https://raw.githubusercontent.com/xyz2332/proxy-hub/main/scripts/kugou-concept-adblock.js
+    script_url: https://raw.githubusercontent.com/xyz2332/proxy-hub/main/egern/scripts/kugou-concept-adblock.js
     body_required: true
     max_size: 5242880
     timeout: 10
     update_interval: 86400
-    env:
-      splash: '{{{splash}}}'
-      popup: '{{{popup}}}'
-      banner: '{{{banner}}}'
-      widget: '{{{widget}}}'
-      searchAd: '{{{searchAd}}}'
-      debug: '{{{debug}}}'

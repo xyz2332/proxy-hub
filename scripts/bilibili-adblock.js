@@ -525,6 +525,49 @@ function handleStaticGrpc(raw) {
 // ---------------------------------------------------------------------------
 
 const SB_CACHE_KEY = 'bili_sb_cache_v1';
+const SB_REQ_META_KEY = 'bili_sb_req_meta_v1';
+const SB_LAST_VIDEO_KEY = 'bili_sb_last_video_v1';
+
+function readJsonStore(key) {
+  try {
+    if (typeof $persistentStore === 'undefined') return {};
+    const raw = $persistentStore.read(key);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function writeJsonStore(key, obj) {
+  try {
+    if (typeof $persistentStore === 'undefined') return;
+    $persistentStore.write(JSON.stringify(obj), key);
+  } catch (e) {}
+}
+
+function saveReqMeta(endpoint, meta) {
+  const store = readJsonStore(SB_REQ_META_KEY);
+  store[endpoint] = Object.assign({}, meta, { ts: Date.now() });
+  writeJsonStore(SB_REQ_META_KEY, store);
+}
+
+function loadReqMeta(endpoint, maxAgeMs) {
+  const store = readJsonStore(SB_REQ_META_KEY);
+  const entry = store[endpoint];
+  if (entry && Date.now() - (entry.ts || 0) < maxAgeMs) return entry;
+  return null;
+}
+
+function saveLastVideo(aid, cid, duration) {
+  if (!aid) return;
+  writeJsonStore(SB_LAST_VIDEO_KEY, { aid, cid: cid || 0, duration: duration || 0, ts: Date.now() });
+}
+
+function loadLastVideo(maxAgeMs) {
+  const entry = readJsonStore(SB_LAST_VIDEO_KEY);
+  if (entry && entry.aid && Date.now() - (entry.ts || 0) < maxAgeMs) return entry;
+  return null;
+}
 const SB_CACHE_TTL_MS = 10 * 60 * 1000;
 const SB_CACHE_MAX = 20;
 const SB_CATEGORIES = '["sponsor","selfpromo"]';
@@ -726,6 +769,8 @@ function handlePlayViewUnite(raw) {
     }
   } catch (e) {}
 
+  if (aid) saveLastVideo(aid, cid, duration);
+
   fetchSponsorSegments(aid, cid, duration, () => {
     finishGrpc(changed ? packGrpc(g.flag, msg) : null);
   });
@@ -826,11 +871,9 @@ function buildVideoPoints(segs, duration) {
   );
 }
 
-function handleViewProgress(raw) {
-  const g = unpackGrpc(raw);
-  const reqG = unpackGrpc($request.body);
-  if (!g || !reqG) return finishGrpc(null);
-
+function parseViewProgressReq(rawBody) {
+  const reqG = unpackGrpc(rawBody);
+  if (!reqG) return null;
   let aid = 0;
   let cid = 0;
   try {
@@ -839,6 +882,19 @@ function handleViewProgress(raw) {
       else if (fld.f === 2 && fld.wt === 0) cid = fld.num;
     }
   } catch (e) {}
+  return aid ? { aid, cid } : null;
+}
+
+function handleViewProgress(raw) {
+  const g = unpackGrpc(raw);
+  if (!g) return finishGrpc(null);
+
+  const meta =
+    parseViewProgressReq($request && $request.body) ||
+    loadReqMeta('ViewProgress', 30000) ||
+    loadLastVideo(60000);
+  if (!meta || !meta.aid) return finishGrpc(null);
+  const { aid, cid } = meta;
 
   fetchSponsorSegments(aid, cid, 0, (segs, duration) => {
     try {
@@ -925,11 +981,9 @@ function handleViewProgress(raw) {
 // DmSegMobile: inject Chronos airborne trigger danmaku (auto-seek to ad end)
 // ---------------------------------------------------------------------------
 
-function handleDmSegMobile(raw) {
-  const g = unpackGrpc(raw);
-  const reqG = unpackGrpc($request.body);
-  if (!g || !reqG) return finishGrpc(null);
-
+function parseDmSegMobileReq(rawBody) {
+  const reqG = unpackGrpc(rawBody);
+  if (!reqG) return null;
   let aid = 0;
   let cid = 0;
   let type = 0;
@@ -949,6 +1003,18 @@ function handleDmSegMobile(raw) {
       }
     }
   } catch (e) {}
+  return aid ? { aid, cid, type, segIdx, duration } : null;
+}
+
+function handleDmSegMobile(raw) {
+  const g = unpackGrpc(raw);
+  if (!g) return finishGrpc(null);
+
+  const meta =
+    parseDmSegMobileReq($request && $request.body) ||
+    loadReqMeta('DmSegMobile', 30000);
+  if (!meta) return finishGrpc(null);
+  const { aid, cid, type, segIdx, duration } = meta;
 
   if (type !== 1 || !aid) return finishGrpc(null);
   if (duration) updateCachedDuration(aid, cid, duration);
@@ -1045,6 +1111,20 @@ function handleDmSegMobile(raw) {
 
 (function main() {
   try {
+    // Request stage: capture gRPC request metadata (aid/cid/segIdx) for Egern http_response
+    if (typeof $response === 'undefined' || !$response) {
+      if (CFG.sponsorBlock && $request && $request.body) {
+        if (/\/bilibili\.app\.(view|viewunite)\.v1\.View\/ViewProgress$/.test(URL_PATH)) {
+          const meta = parseViewProgressReq($request.body);
+          if (meta) saveReqMeta('ViewProgress', meta);
+        } else if (/\/bilibili\.community\.service\.dm\.v1\.DM\/DmSegMobile$/.test(URL_PATH)) {
+          const meta = parseDmSegMobileReq($request.body);
+          if (meta) saveReqMeta('DmSegMobile', meta);
+        }
+      }
+      return $done({});
+    }
+
     const body = $response.body;
     if (!body) return $done({});
 

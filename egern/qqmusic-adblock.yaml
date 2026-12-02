@@ -2,15 +2,6 @@
 # Do not edit manually; update the Stash override and re-run the generator.
 name: QQ Music AdBlock (iOS App)
 description: 去除 QQ 音乐开屏、弹窗、横幅与信息流广告，拦截广告上报
-compat_arguments:
-  adProxy: 'true'
-  legacyBanner: 'true'
-  debug: 'false'
-compat_arguments_desc: 'adProxy (去除开屏与信息流广告): 清空开屏、横幅、搜索、信息流及插屏广告
-
-  legacyBanner (去除弹窗与顶栏推广): 清空弹窗与「我的」顶栏横幅
-
-  debug (调试日志): 输出拦截与修改日志'
 env_schema:
   adProxy:
     name: 去除开屏与信息流广告
@@ -127,13 +118,9 @@ scriptings:
 - http_response:
     name: qqmusic-adblock
     match: ^https?://((music|tmead)\.y\.qq\.com/maproxy/(getInfo|getPbCompressAd)|c6?\.y\.qq\.com/(tips/fcgi-bin/fcg_get_advert\.fcg|musichall/fcgi-bin/3g_get_mymusic_topbanner\.fcg))
-    script_url: https://raw.githubusercontent.com/xyz2332/proxy-hub/main/scripts/qqmusic-adblock.js
+    script_url: https://raw.githubusercontent.com/xyz2332/proxy-hub/main/egern/scripts/qqmusic-adblock.js
     body_required: true
     binary_body: true
     max_size: 5242880
     timeout: 10
     update_interval: 86400
-    env:
-      adProxy: '{{{adProxy}}}'
-      legacyBanner: '{{{legacyBanner}}}'
-      debug: '{{{debug}}}'
