@@ -1,0 +1,38 @@
+# Temporary Egern probe: can http_response scripts read the original request body?
+# Usage: disable "Bilibili AdBlock (iOS App)" first, enable this module, open any video.
+#   Round 1 (as shipped): response-stage probe only -> answers the real question.
+#   Round 2 (optional): set the request probe's `disabled` to false -> checks whether the
+#   body is still readable after a request-stage script has consumed it.
+# script_url may also be a local path to req-body-probe.js on the device.
+name: Egern Request Body Probe
+description: 临时探针：确认响应脚本能否读取原始请求体（B 站弹幕接口）
+rules:
+- and:
+    policy: REJECT
+    match:
+    - domain_suffix:
+        match: biliapi.net
+    - protocol:
+        match: udp
+mitm:
+  hostnames:
+  - grpc.biliapi.net
+scriptings:
+- http_request:
+    name: req-body-probe-request
+    match: ^https://grpc\.biliapi\.net/bilibili\.community\.service\.dm\.v1\.DM/DmSegMobile$
+    script_url: https://raw.githubusercontent.com/xyz2332/proxy-hub/main/probe/req-body-probe.js
+    body_required: true
+    binary_body: true
+    timeout: 5
+    update_interval: 60
+    disabled: true
+- http_response:
+    name: req-body-probe-response
+    match: ^https://grpc\.biliapi\.net/bilibili\.community\.service\.dm\.v1\.DM/DmSegMobile$
+    script_url: https://raw.githubusercontent.com/xyz2332/proxy-hub/main/probe/req-body-probe.js
+    body_required: true
+    binary_body: true
+    max_size: 5242880
+    timeout: 5
+    update_interval: 60
