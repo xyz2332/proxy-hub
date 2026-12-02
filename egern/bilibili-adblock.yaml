@@ -92,7 +92,7 @@ scriptings:
     max_size: 5242880
     timeout: 10
     update_interval: 86400
-    arguments:
+    env:
       splash: '{{{splash}}}'
       feed: '{{{feed}}}'
       view: '{{{view}}}'
