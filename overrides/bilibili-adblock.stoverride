@@ -1,37 +1,37 @@
 name: Bilibili AdBlock (iOS App)
-desc: 去除哔哩哔哩 iOS App 开屏、首页/竖屏/动态/搜索信息流广告、视频详情页广告，并支持通过空降助手跳过/标注视频内恰饭广告
+desc: 去除 B 站开屏、信息流与视频页广告，支持空降助手跳过恰饭并精简入口
 category: AdBlock
 arguments-version: 1
 
 arguments:
   splash:
     title: 去除开屏广告
-    description: 清空开屏广告下发列表（品牌默认开屏图不受影响）
+    description: 清空开屏广告列表
     type: switch
     default: true
   feed:
     title: 去除信息流广告
-    description: 首页推荐、竖屏 Story、动态、搜索结果中的广告与推广卡片
+    description: 移除首页、竖屏、动态与搜索广告卡片
     type: switch
     default: true
   view:
-    title: 去除视频详情页广告
-    description: 播放器暂停广告、播完推荐广告、播放器下方广告卡片，以及相关推荐中的广告
+    title: 去除视频页广告
+    description: 移除暂停、播完、详情页与相关推荐广告
     type: switch
     default: true
   sponsorBlock:
-    title: 自动跳过视频中广告 (空降助手)
-    description: 接入 BilibiliSponsorBlock 与 Chronos 空降引擎，自动跳过恰饭广告、标注进度条分段，并剥离官方插播广告
+    title: 空降助手跳过恰饭
+    description: 自动跳过视频内恰饭广告并标注分段
     type: switch
     default: true
   hideTabs:
     title: 精简入口
-    description: 移除首页活动 Tab、顶部游戏中心、底部会员购
+    description: 移除活动 Tab、游戏中心与会员购
     type: switch
     default: false
   debug:
     title: 调试日志
-    description: 在 Stash 脚本日志中输出每次拦截/修改详情
+    description: 输出拦截与修改日志
     type: switch
     default: false
 

@@ -1,12 +1,12 @@
 name: iOS Push Fix (APNs)
-desc: 修复中国大陆 IP 下 iOS 国外 App（Telegram、X、Discord、WhatsApp、Gmail 等）收不到推送的问题：将 Apple APNs 域名、5223/2197 端口与专用网段强制走海外代理节点（需在客户端开启接管所有网络/APNs，且切勿对 push.apple.com 开启 MitM）
+desc: 将 Apple APNs 推送流量走海外代理，修复国外 App 收不到推送的问题
 category: Network
 arguments-version: 1
 
 arguments:
   policy:
-    title: 代理策略组名称
-    description: 填写你的海外代理策略组或稳定节点名称（如 PROXY、Proxy、节点选择），务必使用延迟低且不断连的节点
+    title: 代理策略组
+    description: 填写海外代理策略组或节点名称（如 PROXY、节点选择）
     type: text
     default: PROXY
 

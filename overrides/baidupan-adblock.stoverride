@@ -1,22 +1,22 @@
 name: Baidu Netdisk AdBlock (iOS App)
-desc: 去除百度网盘 iOS App 开屏、弹窗、激励视频与相册推广广告，拦截第三方广告 SDK，并精简游戏中心、金币气泡、小说/短剧与营销推荐
+desc: 去除百度网盘开屏、弹窗与推广广告，精简游戏、金币、小说等冗余入口
 category: AdBlock
 arguments-version: 1
 
 arguments:
   adBlock:
-    title: 去除开屏与弹窗/激励广告
-    description: 清空活动弹窗与通栏横幅（activityentry）、看广告解锁权益提示（pcs/adv）、系统广告开关（getconfig）及相册一刻推广（getsyscfg）
+    title: 去除开屏与弹窗广告
+    description: 清空开屏、弹窗、横幅、激励广告及相册推广
     type: switch
     default: true
   cleanUI:
-    title: 精简界面冗余元素
-    description: 移除游戏中心、我的页面金币/红包气泡、首页金刚区小说/短剧、搜索框大促底纹、AI 热点灵感卡片及第三方打印/视频小程序推广
+    title: 精简冗余入口
+    description: 移除游戏中心、金币气泡、小说短剧与营销推荐
     type: switch
     default: true
   debug:
     title: 调试日志
-    description: 在 Stash 脚本日志中输出每次拦截/修改详情
+    description: 输出拦截与修改日志
     type: switch
     default: false
 

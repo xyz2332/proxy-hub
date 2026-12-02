@@ -1,7 +1,7 @@
 # Auto-generated from overrides/kugou-concept-adblock.stoverride by tools/build_egern.py
 # Do not edit manually; update the Stash override and re-run the generator.
 name: Kugou Concept AdBlock (iOS App)
-description: 去除酷狗音乐概念版 iOS App 开屏、弹窗、首页/乐库横幅、播放页挂件与搜索推广广告，并拦截 TME / 优量汇 / 穿山甲广告域名与上报
+description: 去除酷狗概念版开屏、弹窗、横幅、挂件与搜索推广广告
 compat_arguments:
   splash: 'true'
   popup: 'true'
@@ -9,57 +9,57 @@ compat_arguments:
   widget: 'true'
   searchAd: 'true'
   debug: 'false'
-compat_arguments_desc: 'splash (去除开屏广告): 清空 lite_v_splash 广告列表并将启动/热启等待时间置零
+compat_arguments_desc: 'splash (去除开屏广告): 清空开屏广告并跳过等待时间
 
-  popup (去除弹窗广告): 清空首页、我的页面与播放页弹窗广告（lite_v_popup、lite_v_youth_my_page_popup、lite_v_youth_player_popup）
+  popup (去除弹窗广告): 清空首页、我的与播放页弹窗广告
 
-  banner (去除首页与乐库横幅): 清空首页横幅（lite_v_youth_home_banner）及乐库页顶部轮播推广（yueku/tab banner 模块）
+  banner (去除首页与乐库横幅): 清空首页横幅与乐库轮播推广
 
-  widget (去除挂件与活动推广): 清空播放页挂件、VIP 中心推广链接、任务中心夺宝推广及账号页邀好友提示
+  widget (去除挂件与活动推广): 清空播放页挂件、VIP 与任务中心推广
 
-  searchAd (去除搜索框推广词): 清空搜索框未聚焦时的默认推广词（lite_v_search_no_focus）
+  searchAd (去除搜索推广词): 清空搜索框默认推广词
 
-  debug (调试日志): 在 Stash 脚本日志中输出每次拦截/修改详情'
+  debug (调试日志): 输出拦截与修改日志'
 env_schema:
   splash:
     name: 去除开屏广告
     default_value: 'true'
-    description: 清空 lite_v_splash 广告列表并将启动/热启等待时间置零
+    description: 清空开屏广告并跳过等待时间
     options:
     - 'true'
     - 'false'
   popup:
     name: 去除弹窗广告
     default_value: 'true'
-    description: 清空首页、我的页面与播放页弹窗广告（lite_v_popup、lite_v_youth_my_page_popup、lite_v_youth_player_popup）
+    description: 清空首页、我的与播放页弹窗广告
     options:
     - 'true'
     - 'false'
   banner:
     name: 去除首页与乐库横幅
     default_value: 'true'
-    description: 清空首页横幅（lite_v_youth_home_banner）及乐库页顶部轮播推广（yueku/tab banner 模块）
+    description: 清空首页横幅与乐库轮播推广
     options:
     - 'true'
     - 'false'
   widget:
     name: 去除挂件与活动推广
     default_value: 'true'
-    description: 清空播放页挂件、VIP 中心推广链接、任务中心夺宝推广及账号页邀好友提示
+    description: 清空播放页挂件、VIP 与任务中心推广
     options:
     - 'true'
     - 'false'
   searchAd:
-    name: 去除搜索框推广词
+    name: 去除搜索推广词
     default_value: 'true'
-    description: 清空搜索框未聚焦时的默认推广词（lite_v_search_no_focus）
+    description: 清空搜索框默认推广词
     options:
     - 'true'
     - 'false'
   debug:
     name: 调试日志
     default_value: 'false'
-    description: 在 Stash 脚本日志中输出每次拦截/修改详情
+    description: 输出拦截与修改日志
     options:
     - 'true'
     - 'false'

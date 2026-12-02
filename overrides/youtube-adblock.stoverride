@@ -1,27 +1,27 @@
 name: YouTube AdBlock & Enhance (iOS App)
-desc: 去除 YouTube iOS App 广告，支持解锁后台播放/画中画、隐藏 Shorts 与底部上传按钮
+desc: 去除 YouTube 广告，解锁后台播放与画中画，支持隐藏 Shorts 和上传按钮
 category: AdBlock
 arguments-version: 1
 
 arguments:
   bgPlay:
-    title: 解锁后台播放与画中画
-    description: 切出 App 或锁屏时继续播放，并强制开启画中画 (PiP)
+    title: 后台播放与画中画
+    description: 切出 App 或锁屏时继续播放并开启画中画
     type: switch
     default: true
   hideShorts:
-    title: 隐藏 Shorts 短视频
-    description: 移除底部 Shorts 标签页及首页/搜索中的 Shorts 推荐架
+    title: 隐藏 Shorts
+    description: 隐藏底部 Shorts 标签与推荐架
     type: switch
     default: false
   hideUpload:
-    title: 隐藏底部上传（+）按钮
-    description: 移除底部导航栏中间的创作/上传按钮
+    title: 隐藏上传按钮
+    description: 隐藏底部中间的上传（+）按钮
     type: switch
     default: false
   debug:
     title: 调试日志
-    description: 在 Stash 脚本日志中输出每次拦截/修改详情
+    description: 输出拦截与修改日志
     type: switch
     default: false
 

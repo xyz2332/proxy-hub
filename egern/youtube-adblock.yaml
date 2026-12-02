@@ -1,45 +1,45 @@
 # Auto-generated from overrides/youtube-adblock.stoverride by tools/build_egern.py
 # Do not edit manually; update the Stash override and re-run the generator.
 name: YouTube AdBlock & Enhance (iOS App)
-description: 去除 YouTube iOS App 广告，支持解锁后台播放/画中画、隐藏 Shorts 与底部上传按钮
+description: 去除 YouTube 广告，解锁后台播放与画中画，支持隐藏 Shorts 和上传按钮
 compat_arguments:
   bgPlay: 'true'
   hideShorts: 'false'
   hideUpload: 'false'
   debug: 'false'
-compat_arguments_desc: 'bgPlay (解锁后台播放与画中画): 切出 App 或锁屏时继续播放，并强制开启画中画 (PiP)
+compat_arguments_desc: 'bgPlay (后台播放与画中画): 切出 App 或锁屏时继续播放并开启画中画
 
-  hideShorts (隐藏 Shorts 短视频): 移除底部 Shorts 标签页及首页/搜索中的 Shorts 推荐架
+  hideShorts (隐藏 Shorts): 隐藏底部 Shorts 标签与推荐架
 
-  hideUpload (隐藏底部上传（+）按钮): 移除底部导航栏中间的创作/上传按钮
+  hideUpload (隐藏上传按钮): 隐藏底部中间的上传（+）按钮
 
-  debug (调试日志): 在 Stash 脚本日志中输出每次拦截/修改详情'
+  debug (调试日志): 输出拦截与修改日志'
 env_schema:
   bgPlay:
-    name: 解锁后台播放与画中画
+    name: 后台播放与画中画
     default_value: 'true'
-    description: 切出 App 或锁屏时继续播放，并强制开启画中画 (PiP)
+    description: 切出 App 或锁屏时继续播放并开启画中画
     options:
     - 'true'
     - 'false'
   hideShorts:
-    name: 隐藏 Shorts 短视频
+    name: 隐藏 Shorts
     default_value: 'false'
-    description: 移除底部 Shorts 标签页及首页/搜索中的 Shorts 推荐架
+    description: 隐藏底部 Shorts 标签与推荐架
     options:
     - 'true'
     - 'false'
   hideUpload:
-    name: 隐藏底部上传（+）按钮
+    name: 隐藏上传按钮
     default_value: 'false'
-    description: 移除底部导航栏中间的创作/上传按钮
+    description: 隐藏底部中间的上传（+）按钮
     options:
     - 'true'
     - 'false'
   debug:
     name: 调试日志
     default_value: 'false'
-    description: 在 Stash 脚本日志中输出每次拦截/修改详情
+    description: 输出拦截与修改日志
     options:
     - 'true'
     - 'false'
