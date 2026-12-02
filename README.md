@@ -2,7 +2,7 @@
 
 个人维护的 [Stash](https://stash.wiki/) 覆写（`.stoverride`）、[Egern](https://egernapp.com/) 模块（`.yaml`）与共用脚本仓库。
 
-> `overrides/*.stoverride` 为单一维护源；推送到 `main` 分支后，GitHub Actions 会自动生成并同步 `egern/*.yaml`，两套配置共用 `scripts/*.js`。
+> `overrides/*.stoverride` 为单一维护源；`egern/*.yaml` 与 `egern/scripts/*.js` 由 `tools/build_egern.py` 在本地生成后一并提交，两套配置共用 `scripts/*.js`。
 
 ## 模块清单
 
@@ -21,12 +21,14 @@
 proxy-hub/
 ├── overrides/               # Stash 覆写文件（.stoverride，主维护源）
 ├── egern/                   # Egern 模块文件（.yaml，自动生成）
+│   └── scripts/             # Egern 原生 ESM 脚本（由 scripts/*.js 自动生成）
 ├── scripts/                 # Stash 与 Egern 共用的 JS 脚本
 ├── tools/
-│   └── build_egern.py       # .stoverride -> egern/*.yaml 转换脚本
+│   ├── build_egern.py       # .stoverride -> egern/*.yaml 与 egern/scripts/*.js 生成脚本
+│   ├── egern_shim.js        # Egern ESM 包装模板（为 Stash 脚本提供 $request/$done 等兼容层）
+│   └── test_egern.mjs       # Egern 脚本冒烟与回归测试
 ├── .github/workflows/
-│   ├── lint.yml             # 校验 JS / Python / YAML 语法
-│   └── sync-egern.yml       # 推送 main 时自动生成并同步 egern/*.yaml
+│   └── lint.yml             # 校验语法、运行测试并检查 egern/ 是否已同步
 └── README.md
 ```
 
@@ -44,9 +46,9 @@ proxy-hub/
 
 ## 本地维护
 
-平时只需编辑 `overrides/*.stoverride` 和 `scripts/*.js`。推送到 `main` 后 GitHub Actions 会自动同步 `egern/*.yaml`；如需本地预览或检查同步状态：
+平时只需编辑 `overrides/*.stoverride` 和 `scripts/*.js`，提交前在本地重新生成 Egern 文件（CI 会检查 `egern/` 是否已同步）：
 
 ```bash
-uv run tools/build_egern.py          # 本地生成 egern/*.yaml
+uv run tools/build_egern.py          # 本地生成 egern/*.yaml 与 egern/scripts/*.js
 uv run tools/build_egern.py --check  # 检查是否与 overrides/ 同步
 ```

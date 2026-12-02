@@ -267,27 +267,30 @@ function isAdEmlString(str) {
   return false;
 }
 
-/**
- * Checks whether an elementRenderer (153515154) or its wrapper message is an ad (or Shorts if hideShorts is on).
- */
-function isFilteredElement(buf, start, end, depth) {
-  if (depth > 6) return false;
-  if (
+// Byte-level keyword scan for ad tracking URLs / ad badges (and Shorts when hideShorts is on).
+function containsFilteredKeyword(buf, start, end) {
+  return (
     bytesContainAscii(buf, start, end, 'pagead/adview') ||
     bytesContainAscii(buf, start, end, 'pagead/interaction') ||
     bytesContainAscii(buf, start, end, 'googlesyndication.com') ||
-    bytesContainAscii(buf, start, end, 'ad_badge.eml')
-  ) {
-    return true;
-  }
-  if (
-    CFG.hideShorts &&
-    (bytesContainAscii(buf, start, end, 'shorts_video_cell.eml') ||
-      bytesContainAscii(buf, start, end, 'shorts_lockup.eml') ||
-      bytesContainAscii(buf, start, end, 'shorts_shelf'))
-  ) {
-    return true;
-  }
+    bytesContainAscii(buf, start, end, 'ad_badge.eml') ||
+    (CFG.hideShorts &&
+      (bytesContainAscii(buf, start, end, 'shorts_video_cell.eml') ||
+        bytesContainAscii(buf, start, end, 'shorts_lockup.eml') ||
+        bytesContainAscii(buf, start, end, 'shorts_shelf')))
+  );
+}
+
+/**
+ * Checks whether an elementRenderer (153515154) or its wrapper message is an ad (or Shorts if hideShorts is on).
+ *
+ * `parentScanned` is set on recursive calls: a child's byte range lies inside its parent's,
+ * so once the parent's keyword scan found nothing the child's scan cannot match either.
+ * Skipping it keeps the check linear in the message size instead of O(size x depth).
+ */
+function isFilteredElement(buf, start, end, depth, parentScanned) {
+  if (depth > 6) return false;
+  if (!parentScanned && containsFilteredKeyword(buf, start, end)) return true;
   const fields = parseFields(buf, start, end);
   if (!fields) return false;
   for (let i = 0; i < fields.length; i++) {
@@ -308,7 +311,7 @@ function isFilteredElement(buf, start, end, depth) {
       f.fn === 2 ||
       f.fn === 3
     ) {
-      if (isFilteredElement(buf, f.valStart, f.valEnd, depth + 1)) return true;
+      if (isFilteredElement(buf, f.valStart, f.valEnd, depth + 1, true)) return true;
     }
   }
   return false;
