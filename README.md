@@ -2,7 +2,7 @@
 
 个人维护的 [Stash](https://stash.wiki/) 覆写（`.stoverride`）、[Egern](https://egernapp.com/) 模块（`.yaml`）与共用脚本仓库。
 
-> `overrides/*.stoverride` 为单一维护源；`egern/*.yaml` 与 `egern/scripts/*.js` 由 `tools/build_egern.py` 在本地生成后一并提交，两套配置共用 `scripts/*.js`。
+> Stash 覆写与 Egern 模块功能一致：Stash 使用 `scripts/*.js`，Egern 使用 `egern/scripts/*.js` 中对应的原生 ESM 版本。
 
 ## 模块清单
 
@@ -19,16 +19,10 @@
 
 ```text
 proxy-hub/
-├── overrides/               # Stash 覆写文件（.stoverride，主维护源）
-├── egern/                   # Egern 模块文件（.yaml，自动生成）
-│   └── scripts/             # Egern 原生 ESM 脚本（由 scripts/*.js 自动生成）
-├── scripts/                 # Stash 与 Egern 共用的 JS 脚本
-├── tools/
-│   ├── build_egern.py       # .stoverride -> egern/*.yaml 与 egern/scripts/*.js 生成脚本
-│   ├── egern_shim.js        # Egern ESM 包装模板（为 Stash 脚本提供 $request/$done 等兼容层）
-│   └── test_egern.mjs       # Egern 脚本冒烟与回归测试
-├── .github/workflows/
-│   └── lint.yml             # 校验语法、运行测试并检查 egern/ 是否已同步
+├── overrides/               # Stash 覆写文件（.stoverride）
+├── scripts/                 # Stash 脚本
+├── egern/                   # Egern 模块文件（.yaml）
+│   └── scripts/             # Egern 原生 ESM 脚本
 └── README.md
 ```
 
@@ -37,18 +31,9 @@ proxy-hub/
 ### Stash
 1. 确保已开启 **MitM**（并信任 CA 证书）、**重写** 与 **脚本** 总开关。
 2. 点击上方「安装到 Stash」，或在 Stash 的「覆写 → 从链接下载」中填入对应 Raw 地址。
-3. 更新规则或脚本后推送至 `main` 分支，在 Stash 中点击「更新外部资源」即可拉取最新版本。
+3. 仓库更新后，在 Stash 中点击「更新外部资源」即可拉取最新版本。
 
 ### Egern
 1. 确保已开启 **MITM** 并安装信任 Egern CA 证书。
 2. 点击上方「安装到 Egern」，或在 Egern 的「工具 → 模块 → 添加模块」中填入对应 Raw 地址。
-3. 模块参数可通过 Egern 模块的 `compat_arguments` 按需覆写。
-
-## 本地维护
-
-平时只需编辑 `overrides/*.stoverride` 和 `scripts/*.js`，提交前在本地重新生成 Egern 文件（CI 会检查 `egern/` 是否已同步）：
-
-```bash
-uv run tools/build_egern.py          # 本地生成 egern/*.yaml 与 egern/scripts/*.js
-uv run tools/build_egern.py --check  # 检查是否与 overrides/ 同步
-```
+3. 去广告类模块的开关可在 Egern 模块设置中调整；APNs 模块的代理策略组通过 `compat_arguments` 覆写。
