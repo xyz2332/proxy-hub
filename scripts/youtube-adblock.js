@@ -581,7 +581,8 @@ function filterGuideResponse(buf, stats) {
 }
 
 /**
- * Filters ReelItemWatchResponse (embedded PlayerResponse in field 3 or 3 -> 139970731).
+ * Filters ReelItemWatchResponse. Field 4 is the embedded PlayerResponse; field 3 is the
+ * Shorts `overlay` (3 -> 139970731 reelPlayerOverlayRenderer) and must be left untouched.
  */
 function filterReelItemWatch(buf, stats) {
   const fields = parseFields(buf, 0, buf.length);
@@ -590,28 +591,48 @@ function filterReelItemWatch(buf, stats) {
   const parts = [];
   for (let i = 0; i < fields.length; i++) {
     const f = fields[i];
-    if (f.fn === 3 && f.wt === 2) {
-      const inner = parseFields(buf, f.valStart, f.valEnd);
-      if (inner && inner.length === 1 && inner[0].fn === 139970731 && inner[0].wt === 2) {
-        const pr = filterPlayerResponse(buf, inner[0].valStart, inner[0].valEnd, stats);
-        if (pr.modified) {
-          const wrapped = encodeLengthDelimited(inner[0].tag, pr.bytes);
-          parts.push(encodeLengthDelimited(f.tag, wrapped));
-          modified = true;
-          continue;
-        }
-      } else {
-        const pr = filterPlayerResponse(buf, f.valStart, f.valEnd, stats);
-        if (pr.modified) {
-          parts.push(encodeLengthDelimited(f.tag, pr.bytes));
-          modified = true;
-          continue;
-        }
+    if (f.fn === 4 && f.wt === 2) {
+      const pr = filterPlayerResponse(buf, f.valStart, f.valEnd, stats);
+      if (pr.modified) {
+        parts.push(encodeLengthDelimited(f.tag, pr.bytes));
+        modified = true;
+        continue;
       }
     }
     parts.push(buf.subarray(f.rawStart, f.rawEnd));
   }
   return modified ? concatParts(parts) : null;
+}
+
+/**
+ * True when a ReelWatchSequence entry is flagged as an ad:
+ * entry -> command (1) -> reelWatchEndpoint (139608561) -> adClientParams (16) -> isAd (1).
+ */
+function isReelAdEntry(buf, start, end) {
+  const entry = parseFields(buf, start, end);
+  if (!entry) return false;
+  for (let i = 0; i < entry.length; i++) {
+    if (entry[i].fn !== 1 || entry[i].wt !== 2) continue;
+    const cmd = parseFields(buf, entry[i].valStart, entry[i].valEnd);
+    if (!cmd) continue;
+    for (let j = 0; j < cmd.length; j++) {
+      if (cmd[j].fn !== 139608561 || cmd[j].wt !== 2) continue;
+      const ep = parseFields(buf, cmd[j].valStart, cmd[j].valEnd);
+      if (!ep) continue;
+      for (let k = 0; k < ep.length; k++) {
+        if (ep[k].fn !== 16 || ep[k].wt !== 2) continue;
+        const acp = parseFields(buf, ep[k].valStart, ep[k].valEnd);
+        if (!acp) continue;
+        for (let m = 0; m < acp.length; m++) {
+          if (acp[m].fn === 1 && acp[m].wt === 0) {
+            const [v] = readVarint(buf, acp[m].valStart, acp[m].valEnd);
+            if (v > 0) return true;
+          }
+        }
+      }
+    }
+  }
+  return false;
 }
 
 /**
@@ -626,6 +647,7 @@ function filterReelWatchSequence(buf, stats) {
     const f = fields[i];
     if (f.fn === 2 && f.wt === 2) {
       if (
+        isReelAdEntry(buf, f.valStart, f.valEnd) ||
         bytesContainAscii(buf, f.valStart, f.valEnd, 'pagead') ||
         bytesContainAscii(buf, f.valStart, f.valEnd, 'ad_slot') ||
         bytesContainAscii(buf, f.valStart, f.valEnd, 'reel_ad') ||
