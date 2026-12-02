@@ -47,6 +47,7 @@ function parseArguments() {
   }
   if (typeof $env === 'object' && $env) applyObj($env);
   if (typeof env === 'object' && env) applyObj(env);
+  if (typeof $environment === 'object' && $environment) applyObj($environment);
   return cfg;
 }
 
@@ -283,8 +284,15 @@ function handleLegacyTopBanner(raw) {
 
 (() => {
   const body = $response && $response.body;
-  if (!body || !body.length) return $done({});
-  const raw = body instanceof Uint8Array ? body : new Uint8Array(body);
+  const raw =
+    body instanceof Uint8Array
+      ? body
+      : body instanceof ArrayBuffer
+        ? new Uint8Array(body)
+        : ArrayBuffer.isView(body)
+          ? new Uint8Array(body.buffer, body.byteOffset, body.byteLength)
+          : null;
+  if (!raw || !raw.length) return $done({});
 
   let out = null;
   if (/\/maproxy\/getInfo$/.test(URL_PATH)) {

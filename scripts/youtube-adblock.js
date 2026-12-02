@@ -53,6 +53,7 @@ function parseArguments() {
   }
   if (typeof $env === 'object' && $env) applyObj($env);
   if (typeof env === 'object' && env) applyObj(env);
+  if (typeof $environment === 'object' && $environment) applyObj($environment);
   return cfg;
 }
 
@@ -644,8 +645,16 @@ function filterGetWatch(buf, stats) {
 (function main() {
   try {
     const url = ($request && $request.url) || '';
-    const body = $response && $response.body;
-    if (!body || !(body instanceof Uint8Array) || body.length === 0) {
+    const rawBody = $response && $response.body;
+    const body =
+      rawBody instanceof Uint8Array
+        ? rawBody
+        : rawBody instanceof ArrayBuffer
+          ? new Uint8Array(rawBody)
+          : ArrayBuffer.isView(rawBody)
+            ? new Uint8Array(rawBody.buffer, rawBody.byteOffset, rawBody.byteLength)
+            : null;
+    if (!body || body.length === 0) {
       $done({});
       return;
     }

@@ -55,6 +55,7 @@ function parseArguments() {
   }
   if (typeof $env === 'object' && $env) applyObj($env);
   if (typeof env === 'object' && env) applyObj(env);
+  if (typeof $environment === 'object' && $environment) applyObj($environment);
   return cfg;
 }
 
