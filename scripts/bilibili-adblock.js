@@ -222,18 +222,185 @@ function strField(f, s) {
   return lenField(f, enc.encode(s));
 }
 
+// ---------------------------------------------------------------------------
+// Gzip helpers (native $utils when available, pure-JS RFC 1952 fallback for Egern)
+// ---------------------------------------------------------------------------
+
+let _crcTable = null;
+function crc32(buf) {
+  if (!_crcTable) {
+    _crcTable = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      _crcTable[i] = c >>> 0;
+    }
+  }
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) c = _crcTable[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function gzipStored(buf) {
+  const blocks = [];
+  let offset = 0;
+  do {
+    const chunkLen = Math.min(65535, buf.length - offset);
+    const isFinal = offset + chunkLen >= buf.length ? 1 : 0;
+    const hdr = new Uint8Array(5);
+    hdr[0] = isFinal;
+    hdr[1] = chunkLen & 0xff;
+    hdr[2] = (chunkLen >>> 8) & 0xff;
+    const nlen = (~chunkLen) & 0xffff;
+    hdr[3] = nlen & 0xff;
+    hdr[4] = (nlen >>> 8) & 0xff;
+    blocks.push(hdr);
+    if (chunkLen > 0) blocks.push(buf.subarray(offset, offset + chunkLen));
+    offset += chunkLen;
+  } while (offset < buf.length);
+
+  const gzipHdr = new Uint8Array([0x1f, 0x8b, 0x08, 0x00, 0, 0, 0, 0, 0x00, 0xff]);
+  const trailer = new Uint8Array(8);
+  const dv = new DataView(trailer.buffer);
+  dv.setUint32(0, crc32(buf), true);
+  dv.setUint32(4, buf.length >>> 0, true);
+  return cat([gzipHdr, ...blocks, trailer]);
+}
+
+function gzipBytes(buf) {
+  if (typeof $utils !== 'undefined' && $utils && typeof $utils.gzip === 'function') {
+    return $utils.gzip(buf);
+  }
+  return gzipStored(buf);
+}
+
+function ungzipBytes(buf) {
+  if (typeof $utils !== 'undefined' && $utils && typeof $utils.ungzip === 'function') {
+    return $utils.ungzip(buf);
+  }
+  if (buf.length < 18 || buf[0] !== 0x1f || buf[1] !== 0x8b || buf[2] !== 0x08) {
+    throw new Error('Invalid gzip header');
+  }
+  const flg = buf[3];
+  let p = 10;
+  if (flg & 4) { const xlen = buf[p] | (buf[p + 1] << 8); p += 2 + xlen; }
+  if (flg & 8) { while (p < buf.length && buf[p] !== 0) p++; p++; }
+  if (flg & 16) { while (p < buf.length && buf[p] !== 0) p++; p++; }
+  if (flg & 2) p += 2;
+  return inflateRaw(buf.subarray(p, buf.length - 8));
+}
+
+function inflateRaw(src) {
+  let pos = 0, bitBuf = 0, bitCnt = 0;
+  const need = (n) => {
+    while (bitCnt < n) { bitBuf |= (src[pos++] || 0) << bitCnt; bitCnt += 8; }
+    const v = bitBuf & ((1 << n) - 1);
+    bitBuf >>>= n; bitCnt -= n;
+    return v;
+  };
+  const buildTree = (lens) => {
+    let maxL = 0;
+    for (let i = 0; i < lens.length; i++) if (lens[i] > maxL) maxL = lens[i];
+    const count = new Int32Array(maxL + 1);
+    for (let i = 0; i < lens.length; i++) if (lens[i]) count[lens[i]]++;
+    const nextCode = new Int32Array(maxL + 1);
+    let code = 0;
+    for (let b = 1; b <= maxL; b++) { code = (code + count[b - 1]) << 1; nextCode[b] = code; }
+    const table = new Map();
+    for (let sym = 0; sym < lens.length; sym++) {
+      const l = lens[sym];
+      if (!l) continue;
+      table.set((l << 16) | nextCode[l]++, sym);
+    }
+    return { table, maxL };
+  };
+  const decode = (tree) => {
+    let code = 0;
+    for (let l = 1; l <= tree.maxL; l++) {
+      code = (code << 1) | need(1);
+      const sym = tree.table.get((l << 16) | code);
+      if (sym !== undefined) return sym;
+    }
+    throw new Error('Invalid Huffman code');
+  };
+  const fixedLit = (() => {
+    const l = new Uint8Array(288);
+    l.fill(8, 0, 144); l.fill(9, 144, 256); l.fill(7, 256, 280); l.fill(8, 280, 288);
+    return buildTree(l);
+  })();
+  const fixedDist = (() => {
+    const d = new Uint8Array(32); d.fill(5);
+    return buildTree(d);
+  })();
+  const lenBase = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  const lenExtra = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  const distBase = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+  const distExtra = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  const clOrder = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+
+  const out = [];
+  let bfinal = 0;
+  while (!bfinal) {
+    bfinal = need(1);
+    const btype = need(2);
+    if (btype === 0) {
+      bitBuf = 0; bitCnt = 0;
+      const len = src[pos] | (src[pos + 1] << 8);
+      pos += 4;
+      for (let i = 0; i < len; i++) out.push(src[pos++]);
+    } else if (btype === 1 || btype === 2) {
+      let litTree = fixedLit, distTree = fixedDist;
+      if (btype === 2) {
+        const hlit = need(5) + 257;
+        const hdist = need(5) + 1;
+        const hclen = need(4) + 4;
+        const clLens = new Uint8Array(19);
+        for (let i = 0; i < hclen; i++) clLens[clOrder[i]] = need(3);
+        const clTree = buildTree(clLens);
+        const all = new Uint8Array(hlit + hdist);
+        for (let i = 0; i < all.length; ) {
+          const sym = decode(clTree);
+          if (sym < 16) { all[i++] = sym; }
+          else {
+            const rep = sym === 16 ? need(2) + 3 : sym === 17 ? need(3) + 3 : need(7) + 11;
+            const val = sym === 16 ? all[i - 1] : 0;
+            for (let r = 0; r < rep; r++) all[i++] = val;
+          }
+        }
+        litTree = buildTree(all.subarray(0, hlit));
+        distTree = buildTree(all.subarray(hlit));
+      }
+      for (;;) {
+        const sym = decode(litTree);
+        if (sym < 256) { out.push(sym); }
+        else if (sym === 256) { break; }
+        else {
+          const li = sym - 257;
+          const length = lenBase[li] + need(lenExtra[li]);
+          const di = decode(distTree);
+          const dist = distBase[di] + need(distExtra[di]);
+          for (let i = 0; i < length; i++) out.push(out[out.length - dist]);
+        }
+      }
+    } else {
+      throw new Error('Invalid DEFLATE block type');
+    }
+  }
+  return Uint8Array.from(out);
+}
+
 function unpackGrpc(raw) {
   if (!raw || raw.length < 5) return null;
   const flag = raw[0];
   const n = ((raw[1] << 24) | (raw[2] << 16) | (raw[3] << 8) | raw[4]) >>> 0;
   if (5 + n > raw.length) return null;
   let msg = raw.slice(5, 5 + n);
-  if (flag === 1) msg = $utils.ungzip(msg);
+  if (flag === 1) msg = ungzipBytes(msg);
   return { flag, msg };
 }
 
 function packGrpc(flag, msg) {
-  const payload = flag === 1 ? $utils.gzip(msg) : msg;
+  const payload = flag === 1 ? gzipBytes(msg) : msg;
   const hdr = new Uint8Array(5);
   hdr[0] = flag;
   new DataView(hdr.buffer).setUint32(1, payload.length);
