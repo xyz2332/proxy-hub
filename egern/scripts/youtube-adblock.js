@@ -227,13 +227,25 @@ const AD_RENDERER_FIELDS = new Set([
   263638641, // statementBannerRenderer
 ]);
 
-// PlayerResponse top-level ad field numbers
+// PlayerResponse top-level ad field numbers.
+// Field 42 is NOT an ad field: on current iOS clients (20.x / 21.x) it carries `overlay`
+// (playerControlsOverlayRenderer: quality / captions / loop / help menus). Stripping it
+// broke the player overlay and the watch-page UI around it.
 const PLAYER_AD_FIELDS = new Set([
   7,  // adPlacements
   13, // playerAds
-  42, // adSlots (legacy)
-  68, // adSlots (YouTube iOS v21+)
+  68, // adSlots
   69, // adBreakHeartbeatParams
+]);
+
+// Top-level NextResponse fields that never hold ads but carry watch-page UI / theme data
+// (forcedTheme, cinematic container colors, ...). Rewriting anything inside them can
+// leave parts of the watch page rendered with the wrong (dark) theme, so leave them as is.
+const NEXT_UI_FIELDS = new Set([
+  14, // playerOverlays
+  16, // videoReporting
+  25, // engagementPanels (comments / description / transcript)
+  44, // pageVisualEffects (cinematicContainerRenderer)
 ]);
 
 // Reads a protobuf varint (up to 10 bytes). Values above 2^53 (e.g. negative int32/int64,
@@ -518,7 +530,7 @@ function enhancePlayabilityStatus(buf, start, end) {
 }
 
 /**
- * Strips PlayerResponse ad fields (7, 13, 42, 68, 69) and optionally unlocks bgPlay/PiP.
+ * Strips PlayerResponse ad fields (7, 13, 68, 69) and optionally unlocks bgPlay/PiP.
  */
 function filterPlayerResponse(buf, start, end, stats) {
   const fields = parseFields(buf, start, end);
@@ -549,9 +561,10 @@ function filterPlayerResponse(buf, start, end, stats) {
 
 /**
  * Recursively filters feed / search / watch-next protobuf containers.
- * Skips top-level ResponseContext (1) and frameworkUpdates (777) for speed.
+ * Skips top-level ResponseContext (1) and frameworkUpdates (777) for speed, plus any
+ * top-level field listed in `topSkip` (e.g. NEXT_UI_FIELDS for watch-next responses).
  */
-function filterFeedMessage(buf, start, end, currentFn, depth, stats) {
+function filterFeedMessage(buf, start, end, currentFn, depth, stats, topSkip) {
   if (depth > 12) return null;
   const fields = parseFields(buf, start, end);
   if (!fields) return null;
@@ -564,7 +577,7 @@ function filterFeedMessage(buf, start, end, currentFn, depth, stats) {
   for (let i = 0; i < fields.length; i++) {
     const f = fields[i];
 
-    if (depth === 0 && (f.fn === 1 || f.fn === 777)) {
+    if (depth === 0 && (f.fn === 1 || f.fn === 777 || (topSkip && topSkip.has(f.fn)))) {
       parts.push(buf.subarray(f.rawStart, f.rawEnd));
       continue;
     }
@@ -763,7 +776,7 @@ function filterGetWatch(buf, stats) {
         continue;
       }
     } else if (f.fn === 3 && f.wt === 2) {
-      const nr = filterFeedMessage(buf, f.valStart, f.valEnd, 0, 0, stats);
+      const nr = filterFeedMessage(buf, f.valStart, f.valEnd, 0, 0, stats, NEXT_UI_FIELDS);
       if (nr && nr !== 'EMPTY') {
         parts.push(encodeLengthDelimited(f.tag, nr));
         modified = true;
@@ -806,10 +819,12 @@ function filterGetWatch(buf, stats) {
       out = filterReelItemWatch(body, stats);
     } else if (url.indexOf('/youtubei/v1/reel/reel_watch_sequence') !== -1) {
       out = filterReelWatchSequence(body, stats);
+    } else if (url.indexOf('/youtubei/v1/next') !== -1) {
+      const res = filterFeedMessage(body, 0, body.length, 0, 0, stats, NEXT_UI_FIELDS);
+      if (res && res !== 'EMPTY') out = res;
     } else if (
       url.indexOf('/youtubei/v1/browse') !== -1 ||
-      url.indexOf('/youtubei/v1/search') !== -1 ||
-      url.indexOf('/youtubei/v1/next') !== -1
+      url.indexOf('/youtubei/v1/search') !== -1
     ) {
       const res = filterFeedMessage(body, 0, body.length, 0, 0, stats);
       if (res && res !== 'EMPTY') out = res;
