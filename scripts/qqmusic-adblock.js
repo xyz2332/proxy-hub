@@ -19,27 +19,34 @@ function parseArguments() {
     legacyBanner: true,
     debug: false,
   };
-  if (typeof $argument === 'undefined' || !$argument) return cfg;
   const toBool = (v) => {
     if (typeof v === 'boolean') return v;
     const s = String(v).trim().toLowerCase();
     return s === 'true' || s === '1' || s === 'on';
   };
-  if (typeof $argument === 'object') {
-    Object.keys($argument).forEach((k) => {
-      if (k in cfg) cfg[k] = toBool($argument[k]);
+  const applyObj = (obj) => {
+    if (!obj || typeof obj !== 'object') return;
+    Object.keys(obj).forEach((k) => {
+      if (k in cfg && obj[k] !== '' && obj[k] !== undefined && obj[k] !== null) {
+        cfg[k] = toBool(obj[k]);
+      }
     });
-    return cfg;
+  };
+  if (typeof $argument !== 'undefined' && $argument) {
+    if (typeof $argument === 'object') {
+      applyObj($argument);
+    } else if (typeof $argument === 'string') {
+      $argument.split('&').forEach((kv) => {
+        const idx = kv.indexOf('=');
+        if (idx === -1) return;
+        const k = kv.slice(0, idx).trim();
+        const v = kv.slice(idx + 1);
+        if (k in cfg) cfg[k] = toBool(v);
+      });
+    }
   }
-  if (typeof $argument === 'string') {
-    $argument.split('&').forEach((kv) => {
-      const idx = kv.indexOf('=');
-      if (idx === -1) return;
-      const k = kv.slice(0, idx).trim();
-      const v = kv.slice(idx + 1);
-      if (k in cfg) cfg[k] = toBool(v);
-    });
-  }
+  if (typeof $env === 'object' && $env) applyObj($env);
+  if (typeof env === 'object' && env) applyObj(env);
   return cfg;
 }
 

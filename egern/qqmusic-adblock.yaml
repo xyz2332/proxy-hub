@@ -6,6 +6,33 @@ compat_arguments:
   adProxy: 'true'
   legacyBanner: 'true'
   debug: 'false'
+compat_arguments_desc: 'adProxy (去除开屏与信息流广告): 清空 TME 广告代理（maproxy/getInfo、getPbCompressAd）下发的开屏、横幅、搜索、信息流及插屏/激励广告与本地缓存包
+
+  legacyBanner (去除弹窗与「我的」顶栏推广): 清空 fcg_get_advert.fcg 与 3g_get_mymusic_topbanner.fcg 下发的广告与顶部横幅
+
+  debug (调试日志): 在 Stash 脚本日志中输出每次拦截/修改详情'
+env_schema:
+  adProxy:
+    name: 去除开屏与信息流广告
+    default_value: 'true'
+    description: 清空 TME 广告代理（maproxy/getInfo、getPbCompressAd）下发的开屏、横幅、搜索、信息流及插屏/激励广告与本地缓存包
+    options:
+    - 'true'
+    - 'false'
+  legacyBanner:
+    name: 去除弹窗与「我的」顶栏推广
+    default_value: 'true'
+    description: 清空 fcg_get_advert.fcg 与 3g_get_mymusic_topbanner.fcg 下发的广告与顶部横幅
+    options:
+    - 'true'
+    - 'false'
+  debug:
+    name: 调试日志
+    default_value: 'false'
+    description: 在 Stash 脚本日志中输出每次拦截/修改详情
+    options:
+    - 'true'
+    - 'false'
 rules:
 - and:
     policy: REJECT

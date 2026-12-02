@@ -6,6 +6,33 @@ compat_arguments:
   adBlock: 'true'
   cleanUI: 'true'
   debug: 'false'
+compat_arguments_desc: 'adBlock (去除开屏与弹窗/激励广告): 清空活动弹窗与通栏横幅（activityentry）、看广告解锁权益提示（pcs/adv）、系统广告开关（getconfig）及相册一刻推广（getsyscfg）
+
+  cleanUI (精简界面冗余元素): 移除游戏中心、我的页面金币/红包气泡、首页金刚区小说/短剧、搜索框大促底纹、AI 热点灵感卡片及第三方打印/视频小程序推广
+
+  debug (调试日志): 在 Stash 脚本日志中输出每次拦截/修改详情'
+env_schema:
+  adBlock:
+    name: 去除开屏与弹窗/激励广告
+    default_value: 'true'
+    description: 清空活动弹窗与通栏横幅（activityentry）、看广告解锁权益提示（pcs/adv）、系统广告开关（getconfig）及相册一刻推广（getsyscfg）
+    options:
+    - 'true'
+    - 'false'
+  cleanUI:
+    name: 精简界面冗余元素
+    default_value: 'true'
+    description: 移除游戏中心、我的页面金币/红包气泡、首页金刚区小说/短剧、搜索框大促底纹、AI 热点灵感卡片及第三方打印/视频小程序推广
+    options:
+    - 'true'
+    - 'false'
+  debug:
+    name: 调试日志
+    default_value: 'false'
+    description: 在 Stash 脚本日志中输出每次拦截/修改详情
+    options:
+    - 'true'
+    - 'false'
 rules:
 - and:
     policy: REJECT

@@ -9,6 +9,60 @@ compat_arguments:
   sponsorBlock: 'true'
   hideTabs: 'false'
   debug: 'false'
+compat_arguments_desc: 'splash (去除开屏广告): 清空开屏广告下发列表（品牌默认开屏图不受影响）
+
+  feed (去除信息流广告): 首页推荐、竖屏 Story、动态、搜索结果中的广告与推广卡片
+
+  view (去除视频详情页广告): 播放器暂停广告、播完推荐广告、播放器下方广告卡片，以及相关推荐中的广告
+
+  sponsorBlock (自动跳过视频中广告 (空降助手)): 接入 BilibiliSponsorBlock 与 Chronos 空降引擎，自动跳过恰饭广告、标注进度条分段，并剥离官方插播广告
+
+  hideTabs (精简入口): 移除首页活动 Tab、顶部游戏中心、底部会员购
+
+  debug (调试日志): 在 Stash 脚本日志中输出每次拦截/修改详情'
+env_schema:
+  splash:
+    name: 去除开屏广告
+    default_value: 'true'
+    description: 清空开屏广告下发列表（品牌默认开屏图不受影响）
+    options:
+    - 'true'
+    - 'false'
+  feed:
+    name: 去除信息流广告
+    default_value: 'true'
+    description: 首页推荐、竖屏 Story、动态、搜索结果中的广告与推广卡片
+    options:
+    - 'true'
+    - 'false'
+  view:
+    name: 去除视频详情页广告
+    default_value: 'true'
+    description: 播放器暂停广告、播完推荐广告、播放器下方广告卡片，以及相关推荐中的广告
+    options:
+    - 'true'
+    - 'false'
+  sponsorBlock:
+    name: 自动跳过视频中广告 (空降助手)
+    default_value: 'true'
+    description: 接入 BilibiliSponsorBlock 与 Chronos 空降引擎，自动跳过恰饭广告、标注进度条分段，并剥离官方插播广告
+    options:
+    - 'true'
+    - 'false'
+  hideTabs:
+    name: 精简入口
+    default_value: 'false'
+    description: 移除首页活动 Tab、顶部游戏中心、底部会员购
+    options:
+    - 'true'
+    - 'false'
+  debug:
+    name: 调试日志
+    default_value: 'false'
+    description: 在 Stash 脚本日志中输出每次拦截/修改详情
+    options:
+    - 'true'
+    - 'false'
 rules:
 - and:
     policy: REJECT

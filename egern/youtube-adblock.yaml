@@ -7,6 +7,42 @@ compat_arguments:
   hideShorts: 'false'
   hideUpload: 'false'
   debug: 'false'
+compat_arguments_desc: 'bgPlay (解锁后台播放与画中画): 切出 App 或锁屏时继续播放，并强制开启画中画 (PiP)
+
+  hideShorts (隐藏 Shorts 短视频): 移除底部 Shorts 标签页及首页/搜索中的 Shorts 推荐架
+
+  hideUpload (隐藏底部上传（+）按钮): 移除底部导航栏中间的创作/上传按钮
+
+  debug (调试日志): 在 Stash 脚本日志中输出每次拦截/修改详情'
+env_schema:
+  bgPlay:
+    name: 解锁后台播放与画中画
+    default_value: 'true'
+    description: 切出 App 或锁屏时继续播放，并强制开启画中画 (PiP)
+    options:
+    - 'true'
+    - 'false'
+  hideShorts:
+    name: 隐藏 Shorts 短视频
+    default_value: 'false'
+    description: 移除底部 Shorts 标签页及首页/搜索中的 Shorts 推荐架
+    options:
+    - 'true'
+    - 'false'
+  hideUpload:
+    name: 隐藏底部上传（+）按钮
+    default_value: 'false'
+    description: 移除底部导航栏中间的创作/上传按钮
+    options:
+    - 'true'
+    - 'false'
+  debug:
+    name: 调试日志
+    default_value: 'false'
+    description: 在 Stash 脚本日志中输出每次拦截/修改详情
+    options:
+    - 'true'
+    - 'false'
 rules:
 - and:
     policy: REJECT
