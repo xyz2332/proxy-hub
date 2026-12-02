@@ -56,17 +56,24 @@ export default async function (ctx) {
   const __httpCall = (method, opts, cb) => {
     const url = typeof opts === 'string' ? opts : opts.url;
     const headers = (typeof opts === 'object' && opts.headers) || {};
-    const timeout = (typeof opts === 'object' && opts.timeout) || 10;
     const body = typeof opts === 'object' ? opts.body : undefined;
+    const reqOpts = body !== undefined && method !== 'get' ? { headers, body } : { headers };
     const run = async () => {
       const fn = ctx.http && typeof ctx.http[method] === 'function' ? ctx.http[method].bind(ctx.http) : null;
       const resp = fn
-        ? await fn(url, { headers, timeout, body })
-        : await fetch(url, { method: method.toUpperCase(), headers, body });
+        ? await fn(url, reqOpts)
+        : await fetch(url, Object.assign({ method: method.toUpperCase() }, reqOpts));
       const text = typeof resp.text === 'function' ? await resp.text() : '';
       cb(null, { status: resp.status, headers: __toObj(resp.headers) }, text);
     };
     run().catch((err) => cb(err, null, null));
+  };
+  const __cleanHeaders = (h) => {
+    const out = {};
+    Object.keys(h || {}).forEach((k) => {
+      if (k.toLowerCase() !== 'content-length') out[k] = h[k];
+    });
+    return out;
   };
   const $httpClient = {
     get: (opts, cb) => __httpCall('get', opts, cb),
@@ -488,7 +495,7 @@ function handleJson(obj) {
   if (__hasResp) {
     return {
       status: __result.status !== undefined ? __result.status : ctx.response.status,
-      headers: __result.headers !== undefined ? __result.headers : __respHeaders,
+      headers: __cleanHeaders(__result.headers !== undefined ? __result.headers : __respHeaders),
       body: __result.body !== undefined ? __result.body : __respBody,
     };
   }
