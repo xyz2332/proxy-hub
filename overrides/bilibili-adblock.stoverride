@@ -36,9 +36,9 @@ arguments:
     default: false
 
 rules:
-  # 拦截 B 站 QUIC (UDP)，强制回退到 HTTPS/TCP 以便 MitM 生效
-  - AND,((DOMAIN-SUFFIX,bilibili.com),(NETWORK,UDP)),REJECT
-  - AND,((DOMAIN-SUFFIX,biliapi.net),(NETWORK,UDP)),REJECT
+  # 仅拦截 MitM 域名的 QUIC (UDP 443)，强制回退到 HTTPS/TCP，避免误伤实时广播/在线人数等其他子域名
+  - AND,((DOMAIN,app.bilibili.com),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - AND,((DOMAIN,grpc.biliapi.net),(NETWORK,UDP),(DST-PORT,443)),REJECT
 
 http:
   mitm:
@@ -46,7 +46,7 @@ http:
     - "grpc.biliapi.net"
 
   script:
-    - match: ^https://(grpc\.biliapi\.net|app\.bilibili\.com)/bilibili\.(app\.(view|viewunite)\.v1\.View/ViewProgress|community\.service\.dm\.v1\.DM/DmSegMobile)$
+    - match: ^https://(grpc\.biliapi\.net|app\.bilibili\.com)/bilibili\.app\.(view|viewunite)\.v1\.View/ViewProgress$
       name: bilibili-adblock
       type: request
       require-body: true
@@ -54,7 +54,7 @@ http:
       max-size: 524288
       timeout: 5
       argument: "splash=${args.splash}&feed=${args.feed}&view=${args.view}&sponsorBlock=${args.sponsorBlock}&hideTabs=${args.hideTabs}&debug=${args.debug}"
-    - match: ^https://(app\.bilibili\.com/x/(v2/splash/(list|show)|v2/feed/index(/story)?|resource/show/tab/v2)\?|(grpc\.biliapi\.net|app\.bilibili\.com)/bilibili\.(app\.viewunite\.v1\.View/(View|RelatesFeed|ViewProgress|PlayPause|ViewEndPage)|app\.view\.v1\.View/ViewProgress|app\.playerunite\.v1\.Player/PlayViewUnite|community\.service\.dm\.v1\.DM/DmSegMobile|app\.dynamic\.v2\.Dynamic/DynAll|polymer\.app\.search\.v1\.Search/SearchAll)$)
+    - match: ^https://(app\.bilibili\.com/x/(v2/splash/(list|show)|v2/feed/index(/story)?|resource/show/tab/v2)\?|(grpc\.biliapi\.net|app\.bilibili\.com)/bilibili\.(app\.viewunite\.v1\.View/(View|RelatesFeed|ViewProgress|PlayPause|ViewEndPage)|app\.view\.v1\.View/ViewProgress|app\.playerunite\.v1\.Player/PlayViewUnite|app\.dynamic\.v2\.Dynamic/DynAll|polymer\.app\.search\.v1\.Search/SearchAll)$)
       name: bilibili-adblock
       type: response
       require-body: true

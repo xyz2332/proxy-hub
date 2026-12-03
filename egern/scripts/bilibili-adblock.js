@@ -123,8 +123,7 @@ export default async function (ctx) {
  *  - gRPC protobuf:
  *      AdBlock:      View, RelatesFeed, DynAll, SearchAll
  *      SponsorBlock: PlayViewUnite (AD_FRAGMENT strip + duration memo),
- *                    ViewProgress (Chronos auto-skip bundle + progress bar chapters),
- *                    DmSegMobile (Chronos airborne trigger danmaku)
+ *                    ViewProgress (Chronos bundle + progress bar chapters)
  *
  * Arguments (from the override):
  *  - splash       (default: true)  empty the splash (launch screen) ad lists
@@ -609,12 +608,10 @@ function loadLastVideo(maxAgeMs) {
   return null;
 }
 const SB_CACHE_TTL_MS = 10 * 60 * 1000;
-// Failed lookups are cached briefly so later danmaku segments / ViewProgress do not
+// Failed lookups are cached briefly so repeated ViewProgress calls do not
 // each block on the same unreachable or slow SponsorBlock server again.
 const SB_FAIL_TTL_MS = 2 * 60 * 1000;
 const SB_TIMEOUT_SEC = 3;
-// Danmaku segments block the player's danmaku/online-count bar, so wait less there.
-const SB_DM_TIMEOUT_SEC = 1.5;
 const SB_CACHE_MAX = 20;
 const SB_CATEGORIES = '["sponsor","selfpromo"]';
 const SB_LABELS = {
@@ -637,16 +634,6 @@ function av2bv(aid) {
   [bytes[3], bytes[9]] = [bytes[9], bytes[3]];
   [bytes[4], bytes[7]] = [bytes[7], bytes[4]];
   return bytes.join('');
-}
-
-function formatTime(sec) {
-  const total = Math.max(0, Math.round(sec));
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
-  const mm = String(m).padStart(2, '0');
-  const ss = String(s).padStart(2, '0');
-  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
 function readSbCache() {
@@ -814,7 +801,7 @@ async function handlePlayViewUnite(raw) {
     log(`PlayViewUnite: AD_FRAGMENT x${adStat.n}`);
   }
 
-  // Extract aid, cid, duration from PlayArc (field 6) for ViewProgress / DmSegMobile
+  // Extract aid, cid, duration from PlayArc (field 6) for ViewProgress
   let aid = 0;
   let cid = 0;
   let duration = 0;
@@ -833,8 +820,8 @@ async function handlePlayViewUnite(raw) {
   if (aid) saveLastVideo(aid, cid, duration);
   updateCachedDuration(aid, cid, duration);
 
-  // No SponsorBlock lookup here: this response gates playback start, and ViewProgress /
-  // DmSegMobile (requested in parallel) look the segments up themselves.
+  // No SponsorBlock lookup here: this response gates playback start, and ViewProgress
+  // (requested in parallel) looks the segments up itself.
   return changed ? await packGrpc(g.flag, msg) : null;
 }
 
@@ -1044,154 +1031,15 @@ async function handleViewProgress(raw) {
 }
 
 // ---------------------------------------------------------------------------
-// DmSegMobile: inject Chronos airborne trigger danmaku (auto-seek to ad end)
-// ---------------------------------------------------------------------------
-
-async function parseDmSegMobileReq(rawBody) {
-  const reqG = await unpackGrpc(rawBody);
-  if (!reqG) return null;
-  let aid = 0;
-  let cid = 0;
-  let type = 0;
-  let segIdx = 1;
-  let duration = 0;
-  try {
-    for (const fld of parse(reqG.msg)) {
-      if (fld.f === 1 && fld.wt === 0) aid = fld.num;
-      else if (fld.f === 2 && fld.wt === 0) cid = fld.num;
-      else if (fld.f === 3 && fld.wt === 0) type = fld.num;
-      else if (fld.f === 4 && fld.wt === 0) segIdx = fld.num;
-      else if (fld.f === 11 && fld.wt === 2) {
-        try {
-          const j = JSON.parse(dec.decode(fld.val));
-          if (j && j.duration) duration = Math.round(j.duration / 1000);
-        } catch (e) {}
-      }
-    }
-  } catch (e) {}
-  return aid ? { aid, cid, type, segIdx, duration } : null;
-}
-
-async function handleDmSegMobile(raw) {
-  if (!raw || raw.length < 5) return null;
-
-  const meta = (await parseDmSegMobileReq($request && $request.body)) || takeReqMeta('DmSegMobile');
-  if (!meta) {
-    if (meta === false) log('DmSegMobile: ambiguous request metadata, skip');
-    return null;
-  }
-  const { aid, cid, type, segIdx, duration } = meta;
-
-  if (type !== 1 || !aid) return null;
-  if (duration) updateCachedDuration(aid, cid, duration);
-
-  const { segs } = await lookupSponsorSegments(aid, cid, duration, SB_DM_TIMEOUT_SEC);
-  try {
-    const winStart = (segIdx - 1) * 360;
-    const winEnd = segIdx * 360;
-    const inWin = segs.filter((s) => s.start >= winStart && s.start < winEnd);
-    if (inWin.length === 0) return null;
-
-    // Only decompress the (often several hundred KB) danmaku payload when injecting.
-    const g = await unpackGrpc(raw);
-    if (!g) return null;
-
-    const useChronos = isChronosAirborneSupported();
-
-    // Avoid duplicate airborne injection if already present. Only Chronos mode emits
-    // airborne actions, so skip walking every danmaku otherwise.
-    const existingActions = new Set();
-    if (useChronos) {
-      try {
-        for (const fld of parse(g.msg)) {
-          if (fld.f === 1 && fld.wt === 2) {
-            for (const ef of parse(fld.val)) {
-              if (ef.f === 10 && ef.wt === 2) existingActions.add(dec.decode(ef.val));
-            }
-          }
-        }
-      } catch (e) {}
-    }
-    const nowSec = Math.floor(Date.now() / 1000);
-    const injected = [];
-    for (let i = 0; i < inWin.length; i++) {
-      const seg = inWin[i];
-      const endMs = Math.round(seg.end * 1000);
-      if (useChronos) {
-        const startMs = Math.min(endMs - 500, Math.round(seg.start * 1000) + 2000);
-        if (startMs >= endMs) continue;
-        const action = 'airborne:' + endMs;
-        if (existingActions.has(action)) continue;
-        const dmId = 900000000 + Math.floor(startMs);
-        injected.push(
-          lenField(
-            1,
-            cat([
-              varintField(1, dmId),
-              varintField(2, startMs),
-              varintField(3, 5),         // mode = 5 (top)
-              varintField(4, 50),        // fontsize = 50
-              varintField(5, 16777215),  // white
-              strField(6, '1948dd5d'),   // midHash
-              strField(7, '空指部已就位'), // Chronos airborne trigger text
-              varintField(8, 1735660800),
-              varintField(9, 11),        // weight = 11
-              strField(10, action),      // airborne:<endMs>
-              strField(12, String(dmId)),
-              varintField(13, 1310724),  // attr
-              varintField(25, 1),        // type
-              varintField(26, cid),      // oid
-              varintField(27, 1),        // dm_from
-            ])
-          )
-        );
-      } else {
-        const startMs = Math.max(500, Math.round(seg.start * 1000));
-        const dmId = 9000000000000000000n + BigInt(segIdx * 100 + i);
-        const text = `⏩ ${seg.label}至 ${formatTime(seg.end)}（点进度条下一段跳过）`;
-        injected.push(
-          lenField(
-            1,
-            cat([
-              varintField(1, dmId),
-              varintField(2, startMs),
-              varintField(3, 5),        // mode = 5 (top)
-              varintField(4, 25),       // fontsize = 25
-              varintField(5, 0xffcc00), // amber highlight
-              strField(6, '00000000'),
-              strField(7, text),
-              varintField(8, nowSec),
-              varintField(9, 10),
-              varintField(11, 0),
-              strField(12, dmId.toString()),
-            ])
-          )
-        );
-      }
-    }
-    if (injected.length === 0) return null;
-
-    log(`DmSegMobile(seg=${segIdx}): injected ${injected.length} airborne trigger(s)`);
-    return await packGrpc(g.flag, cat([g.msg, ...injected]));
-  } catch (e) {
-    log('DmSegMobile inject err: ' + e.message);
-    return null;
-  }
-}
-
-// ---------------------------------------------------------------------------
 
 (async function main() {
   try {
-    // Request stage: capture gRPC request metadata (aid/cid/segIdx) for Egern http_response
+    // Request stage: capture gRPC request metadata (aid/cid) for Egern http_response
     if (typeof $response === 'undefined' || !$response) {
       if (CFG.sponsorBlock && $request && $request.body) {
         if (/\/bilibili\.app\.(view|viewunite)\.v1\.View\/ViewProgress$/.test(URL_PATH)) {
           const meta = await parseViewProgressReq($request.body);
           if (meta) saveReqMeta('ViewProgress', meta);
-        } else if (/\/bilibili\.community\.service\.dm\.v1\.DM\/DmSegMobile$/.test(URL_PATH)) {
-          const meta = await parseDmSegMobileReq($request.body);
-          if (meta) saveReqMeta('DmSegMobile', meta);
         }
       }
       return $done({});
@@ -1228,9 +1076,6 @@ async function handleDmSegMobile(raw) {
       }
       if (/\/bilibili\.app\.(view|viewunite)\.v1\.View\/ViewProgress$/.test(URL_PATH)) {
         return finishGrpc(await handleViewProgress(body));
-      }
-      if (/\/bilibili\.community\.service\.dm\.v1\.DM\/DmSegMobile$/.test(URL_PATH)) {
-        return finishGrpc(await handleDmSegMobile(body));
       }
     }
 

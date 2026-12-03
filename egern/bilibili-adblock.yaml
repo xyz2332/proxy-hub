@@ -49,17 +49,21 @@ rules:
 - and:
     policy: REJECT
     match:
-    - domain_suffix:
-        match: bilibili.com
+    - domain:
+        match: app.bilibili.com
     - protocol:
         match: udp
+    - dest_port:
+        match: '443'
 - and:
     policy: REJECT
     match:
-    - domain_suffix:
-        match: biliapi.net
+    - domain:
+        match: grpc.biliapi.net
     - protocol:
         match: udp
+    - dest_port:
+        match: '443'
 mitm:
   hostnames:
   - app.bilibili.com
@@ -67,7 +71,7 @@ mitm:
 scriptings:
 - http_request:
     name: bilibili-adblock-req
-    match: ^https://(grpc\.biliapi\.net|app\.bilibili\.com)/bilibili\.(app\.(view|viewunite)\.v1\.View/ViewProgress|community\.service\.dm\.v1\.DM/DmSegMobile)$
+    match: ^https://(grpc\.biliapi\.net|app\.bilibili\.com)/bilibili\.app\.(view|viewunite)\.v1\.View/ViewProgress$
     script_url: https://raw.githubusercontent.com/xyz2332/proxy-hub/main/egern/scripts/bilibili-adblock.js
     body_required: true
     binary_body: true
@@ -76,7 +80,7 @@ scriptings:
     update_interval: 86400
 - http_response:
     name: bilibili-adblock
-    match: ^https://(app\.bilibili\.com/x/(v2/splash/(list|show)|v2/feed/index(/story)?|resource/show/tab/v2)\?|(grpc\.biliapi\.net|app\.bilibili\.com)/bilibili\.(app\.viewunite\.v1\.View/(View|RelatesFeed|ViewProgress|PlayPause|ViewEndPage)|app\.view\.v1\.View/ViewProgress|app\.playerunite\.v1\.Player/PlayViewUnite|community\.service\.dm\.v1\.DM/DmSegMobile|app\.dynamic\.v2\.Dynamic/DynAll|polymer\.app\.search\.v1\.Search/SearchAll)$)
+    match: ^https://(app\.bilibili\.com/x/(v2/splash/(list|show)|v2/feed/index(/story)?|resource/show/tab/v2)\?|(grpc\.biliapi\.net|app\.bilibili\.com)/bilibili\.(app\.viewunite\.v1\.View/(View|RelatesFeed|ViewProgress|PlayPause|ViewEndPage)|app\.view\.v1\.View/ViewProgress|app\.playerunite\.v1\.Player/PlayViewUnite|app\.dynamic\.v2\.Dynamic/DynAll|polymer\.app\.search\.v1\.Search/SearchAll)$)
     script_url: https://raw.githubusercontent.com/xyz2332/proxy-hub/main/egern/scripts/bilibili-adblock.js
     body_required: true
     binary_body: true
